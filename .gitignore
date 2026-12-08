@@ -1,0 +1,8 @@
+node_modules/
+renderer/
+release/
+dist/
+.app-src/
+*.log
+.env
+.DS_Store

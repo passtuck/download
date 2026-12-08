@@ -1,0 +1,48 @@
+{
+  "name": "passtuck-desktop",
+  "productName": "Passtuck",
+  "desktopName": "passtuck.desktop",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Passtuck password manager for Windows, macOS and Linux",
+  "homepage": "https://passtuck.com",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": {
+    "name": "Passtuck",
+    "email": "support@passtuck.com",
+    "url": "https://passtuck.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/passtuck/download.git"
+  },
+  "main": "src/main.cjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node scripts/renderer.mjs --if-missing && electron .",
+    "renderer": "node scripts/renderer.mjs",
+    "build": "node scripts/renderer.mjs && electron-builder --config electron-builder.config.cjs --publish never",
+    "build:win": "node scripts/renderer.mjs && electron-builder --config electron-builder.config.cjs --win --publish never",
+    "build:mac": "node scripts/renderer.mjs && electron-builder --config electron-builder.config.cjs --mac --publish never",
+    "build:linux": "node scripts/renderer.mjs && electron-builder --config electron-builder.config.cjs --linux --publish never",
+    "vm": "node scripts/vm.mjs",
+    "vm:setup": "node scripts/vm.mjs setup",
+    "vm:build": "node scripts/vm.mjs build",
+    "vm:shell": "node scripts/vm.mjs shell",
+    "release": "node scripts/release.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "electron-log": "^5.4.4",
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "43.9.1",
+    "electron-builder": "^26.18.0"
+  },
+  "allowScripts": {
+    "electron@43.9.1": true
+  }
+}
