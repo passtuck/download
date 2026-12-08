@@ -36,7 +36,7 @@ These links always point to the newest version. Older builds are on the [release
 
 ### Updates
 
-Passtuck updates itself. It checks for a new version on start, after the computer wakes up and every 4 hours, downloads it in the background and asks before restarting. You can check manually or turn automatic updates off in **Settings → Appearance → Desktop app**.
+Passtuck updates itself. It checks for a new version on start, after the computer wakes up and every 4 hours, downloads it in the background and asks before restarting. You can check manually or turn automatic updates off in **Settings → Desktop app**.
 
 | Package | How it updates |
 | --- | --- |
@@ -44,6 +44,10 @@ Passtuck updates itself. It checks for a new version on start, after the compute
 | AppImage | Replaces the AppImage file |
 | deb / rpm | Installs the new package, asks for your system password |
 | macOS | Signed builds update in place; unsigned builds open the download page |
+
+### Tray and startup
+
+Closing the window keeps Passtuck running in the system tray; quit from the tray menu or **Settings → Desktop app → Quit Passtuck**. In the same tab you can launch Passtuck at system startup (optionally minimized to the tray) and turn minimize-to-tray off. The tray menu also offers update checks and *Restart to update* once a new version is downloaded.
 
 By default the app connects to `https://app.passtuck.com`. A self-hosted server can be set on the sign-in screen.
 
