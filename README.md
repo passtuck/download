@@ -29,7 +29,7 @@ These links always point to the newest version. Older builds are on the [release
 ### Install
 
 - **Windows**: run the installer. If SmartScreen shows "Windows protected your PC", click *More info → Run anyway*.
-- **macOS**: open the `.dmg` and drag Passtuck to Applications. On first launch right-click the app and choose *Open*.
+- **macOS**: open the `.dmg` and drag Passtuck to Applications. On first launch macOS may say it cannot verify the developer: open *System Settings → Privacy & Security* and click *Open Anyway*.
 - **AppImage**: `chmod +x Passtuck-x86_64.AppImage && ./Passtuck-x86_64.AppImage`
 - **deb**: `sudo apt install ./Passtuck-amd64.deb`
 - **rpm**: `sudo dnf install ./Passtuck-x86_64.rpm`
@@ -104,7 +104,7 @@ It bumps the version, commits, tags `vX.Y.Z` and pushes. GitHub Actions then:
 3. uploads installers and update manifests (`latest.yml`, `latest-mac.yml`, `latest-linux.yml`),
 4. publishes the release once every platform succeeded.
 
-`npm run release -- --local` does the same without CI: Windows is built on this machine, Linux in the VM, and the release is published from here (macOS is skipped).
+`npm run release -- --local` builds Windows on this machine and Linux in the VM, starts the macOS build in GitHub Actions, waits for it and publishes the release. Add `--no-mac` to skip macOS.
 
 Versions with a suffix (`-beta.1`) are published as pre-releases and only reach apps that run a pre-release.
 

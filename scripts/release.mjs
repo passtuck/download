@@ -165,7 +165,42 @@ async function buildLocal(tag) {
     await run(process.execPath, [path.join(ROOT, 'scripts', 'vm.mjs'), 'build', '--publish'], { label: 'vm build', cwd: ROOT, env });
   }
 
+  if (process.platform !== 'darwin' && !flag('no-mac')) await buildMacInCi(tag);
+
   await publish(tag);
+}
+
+async function buildMacInCi(tag) {
+  step(`Building macOS for ${tag} in GitHub Actions`);
+  const secret = await github('GET', `${repoPath}/actions/secrets/APP_DEPLOY_KEY`).catch(() => null);
+  if (!secret) {
+    console.log(`${c.yellow('●')} Skipping macOS: the APP_DEPLOY_KEY secret is not set (see README → CI secrets)`);
+    return;
+  }
+  const since = Date.now() - 5000;
+  await github('POST', `${repoPath}/actions/workflows/release.yml/dispatches`, { ref: 'main', inputs: { tag, platforms: 'mac' } });
+  let runInfo = null;
+  let last = '';
+  const started = Date.now();
+  while (Date.now() - started < 60 * 60 * 1000) {
+    await new Promise((r) => setTimeout(r, 15_000));
+    const runs = await github('GET', `${repoPath}/actions/workflows/release.yml/runs?event=workflow_dispatch&per_page=10`).catch(() => null);
+    runInfo = runs?.workflow_runs?.find((r) => Date.parse(r.created_at) >= since) ?? runInfo;
+    const status = runInfo ? `${runInfo.status}${runInfo.conclusion ? `/${runInfo.conclusion}` : ''}` : 'queued';
+    if (status !== last) {
+      console.log(`  ${c.dim(new Date().toLocaleTimeString())} ${status}${runInfo ? ` ${c.dim(runInfo.html_url)}` : ''}`);
+      last = status;
+    }
+    if (runInfo?.status === 'completed') {
+      if (runInfo.conclusion !== 'success') {
+        fail(`macOS build failed: ${runInfo.html_url}
+Fix it and run: node scripts/release.mjs resume --tag ${tag}   (or add --no-mac to publish without macOS)`);
+      }
+      done('macOS build uploaded');
+      return;
+    }
+  }
+  fail('Timed out waiting for the macOS build');
 }
 
 const commands = {

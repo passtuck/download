@@ -8,6 +8,11 @@ on:
       tag:
         description: Existing tag to (re)build, e.g. v1.2.0
         required: true
+      platforms:
+        description: Platforms to build
+        type: choice
+        default: all
+        options: [all, mac]
 
 permissions:
   contents: read
@@ -19,6 +24,7 @@ concurrency:
 env:
   TAG: ${{ inputs.tag || github.ref_name }}
   APP_REF: ${{ vars.APP_REF || 'main' }}
+  PLATFORMS: ${{ inputs.platforms || 'all' }}
 
 jobs:
   draft:
@@ -27,6 +33,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       skip: ${{ steps.draft.outputs.skip }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -38,6 +45,14 @@ jobs:
         run: node scripts/release.mjs draft --tag "$TAG" --sha "$(git rev-parse HEAD)"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - id: matrix
+        run: |
+          mac='{"os":"macos-latest","target":"--mac"}'
+          if [ "$PLATFORMS" = "mac" ]; then
+            echo "matrix={\"include\":[$mac]}" >> "$GITHUB_OUTPUT"
+          else
+            echo "matrix={\"include\":[{\"os\":\"windows-latest\",\"target\":\"--win\"},$mac,{\"os\":\"ubuntu-24.04\",\"target\":\"--linux\"}]}" >> "$GITHUB_OUTPUT"
+          fi
 
   build:
     permissions:
@@ -46,14 +61,7 @@ jobs:
     if: needs.draft.outputs.skip != 'true'
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            target: --win
-          - os: macos-latest
-            target: --mac
-          - os: ubuntu-24.04
-            target: --linux
+      matrix: ${{ fromJSON(needs.draft.outputs.matrix) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -115,7 +123,7 @@ jobs:
     permissions:
       contents: write
     needs: [draft, build]
-    if: needs.draft.outputs.skip != 'true'
+    if: needs.draft.outputs.skip != 'true' && (inputs.platforms || 'all') == 'all'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
