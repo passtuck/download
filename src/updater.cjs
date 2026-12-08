@@ -90,6 +90,7 @@ function wire() {
   autoUpdater.autoInstallOnAppQuit = signedMac;
   autoUpdater.allowPrerelease = app.getVersion().includes('-');
   autoUpdater.fullChangelog = false;
+  autoUpdater.disableWebInstaller = true;
 
   autoUpdater.on('checking-for-update', () => setState({ status: 'checking', error: null }));
   autoUpdater.on('update-not-available', () => {
