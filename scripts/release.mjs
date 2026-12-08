@@ -254,14 +254,14 @@ async function buildMacInCi(tag) {
     }
     if (runInfo?.status === 'completed') {
       if (runInfo.conclusion !== 'success') {
-        fail(`macOS build failed: ${runInfo.html_url}
-Fix it and run: node scripts/release.mjs resume --tag ${tag}   (or add --no-mac to publish without macOS)`);
+        throw new Error(`macOS build ${runInfo.conclusion}: ${runInfo.html_url}
+Retry with: node scripts/release.mjs mac --tag ${tag}   (or publish without macOS using --no-mac)`);
       }
       done('macOS build uploaded');
       return;
     }
   }
-  fail('Timed out waiting for the macOS build');
+  throw new Error('Timed out waiting for the macOS build');
 }
 
 const commands = {

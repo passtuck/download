@@ -25,6 +25,7 @@ env:
   TAG: ${{ inputs.tag || github.ref_name }}
   APP_REF: ${{ vars.APP_REF || 'main' }}
   PLATFORMS: ${{ inputs.platforms || 'all' }}
+  MAC_RUNNER: ${{ vars.MAC_RUNNER || 'macos-15-intel' }}
 
 jobs:
   draft:
@@ -52,7 +53,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - id: matrix
         run: |
-          mac='{"os":"macos-latest","target":"--mac"}'
+          mac="{\"os\":\"${MAC_RUNNER}\",\"target\":\"--mac\"}"
           if [ "$PLATFORMS" = "mac" ]; then
             echo "matrix={\"include\":[$mac]}" >> "$GITHUB_OUTPUT"
           else
