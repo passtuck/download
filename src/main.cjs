@@ -49,6 +49,11 @@ function migrateUserData() {
   } catch {}
 }
 
+const DEBUG_SWITCHES = ['remote-debugging-port', 'remote-debugging-pipe', 'remote-debugging-address', 'inspect', 'inspect-brk', 'inspect-port', 'js-flags'];
+if (app.isPackaged && DEBUG_SWITCHES.some((s) => app.commandLine.hasSwitch(s))) {
+  app.exit(1);
+}
+
 migrateUserData();
 log.initialize();
 log.transports.file.level = 'info';
@@ -175,7 +180,7 @@ function createWindow({ hidden = false } = {}) {
     if (!url.startsWith(`${APP_ORIGIN}/`)) e.preventDefault();
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+    if (/^https:\/\//i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
   win.webContents.on('render-process-gone', (_e, details) => {
@@ -228,7 +233,13 @@ function serveRenderer() {
     const url = new URL(request.url);
     if (url.host !== HOST) return new Response('Not found', { status: 404 });
 
-    const rel = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
+    let rel;
+    try {
+      rel = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
+    } catch {
+      return new Response('Bad request', { status: 400 });
+    }
+    if (rel.includes('\0')) return new Response('Bad request', { status: 400 });
     let file = path.normalize(path.join(RENDERER_DIR, rel));
     if (!file.startsWith(RENDERER_DIR + path.sep)) return new Response('Forbidden', { status: 403 });
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) file = path.join(RENDERER_DIR, 'index.html');

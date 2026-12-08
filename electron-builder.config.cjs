@@ -14,6 +14,15 @@ module.exports = {
     passtuck: { signed, builtAt: new Date().toISOString() },
   },
   asar: true,
+  electronFuses: {
+    runAsNode: false,
+    enableCookieEncryption: true,
+    enableNodeOptionsEnvironmentVariable: false,
+    enableNodeCliInspectArguments: false,
+    enableEmbeddedAsarIntegrityValidation: true,
+    onlyLoadAppFromAsar: true,
+    grantFileProtocolExtraPrivileges: false,
+  },
   electronLanguages: ['en-US', 'ru', 'uk'],
   publish: [
     {
