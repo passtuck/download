@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { OWNER, REPO, ROOT, arg, c, done, electronBuilder, fail, flag, git, github, isWindows, pkg, run, step } from './lib.mjs';
+import { OWNER, REPO, ROOT, arg, c, done, electronBuilder, fail, flag, git, github, githubToken, isWindows, pkg, run, step } from './lib.mjs';
 
 const ASSETS = [
   ['Windows', 'Passtuck-Setup-x64.exe'],
@@ -151,13 +151,18 @@ async function cut() {
 
   await run('git', ['push', '--atomic', 'origin', 'main', tag], { cwd: ROOT });
   await draft(tag, sha);
+  await buildLocal(tag);
+}
 
-  step('Building Windows installer');
+async function buildLocal(tag) {
+  const env = { ...process.env, GH_TOKEN: githubToken() };
+  const platform = isWindows ? 'Windows' : process.platform === 'darwin' ? 'macOS' : 'Linux';
+  step(`Building ${platform} packages for ${tag}`);
   await run(process.execPath, [path.join(ROOT, 'scripts', 'renderer.mjs')], { label: 'renderer', cwd: ROOT });
-  await electronBuilder([isWindows ? '--win' : process.platform === 'darwin' ? '--mac' : '--linux', '--publish', 'always']);
+  await electronBuilder([isWindows ? '--win' : process.platform === 'darwin' ? '--mac' : '--linux', '--publish', 'always'], { env });
 
   if (isWindows && !flag('no-linux')) {
-    await run(process.execPath, [path.join(ROOT, 'scripts', 'vm.mjs'), 'build', '--publish'], { label: 'vm build', cwd: ROOT });
+    await run(process.execPath, [path.join(ROOT, 'scripts', 'vm.mjs'), 'build', '--publish'], { label: 'vm build', cwd: ROOT, env });
   }
 
   await publish(tag);
@@ -172,6 +177,14 @@ const commands = {
     if (process.env.GITHUB_OUTPUT) {
       writeFileSync(process.env.GITHUB_OUTPUT, `skip=${release.draft ? 'false' : 'true'}\n`, { flag: 'a' });
     }
+  },
+  resume: async () => {
+    const tag = String(arg('tag') ?? `v${pkg().version}`);
+    const release = await findRelease(tag);
+    if (!release) fail(`No release ${tag} to resume. Start one with: npm run release -- --local`);
+    if (!release.draft) fail(`Release ${tag} is already published`);
+    if (git('rev-parse', 'HEAD') !== git('rev-list', '-n', '1', tag)) fail(`Check out ${tag} before resuming it`);
+    await buildLocal(tag);
   },
   publish: async () => {
     const tag = String(arg('tag') ?? process.env.GITHUB_REF_NAME ?? '');
