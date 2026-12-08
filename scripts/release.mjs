@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { OWNER, REPO, ROOT, arg, c, done, electronBuilder, fail, flag, git, github, githubToken, isWindows, pkg, run, step } from './lib.mjs';
 
@@ -11,6 +11,57 @@ const ASSETS = [
 ];
 
 const repoPath = `/repos/${OWNER}/${REPO}`;
+const RENDERER_ASSET = 'renderer.tar.gz';
+const TAR = isWindows ? path.join(process.env.SystemRoot ?? 'C:\Windows', 'System32', 'tar.exe') : 'tar';
+
+async function uploadFile(release, file) {
+  const name = path.basename(file);
+  await deleteAsset(release, name);
+  const res = await fetch(`https://uploads.github.com${repoPath}/releases/${release.id}/assets?name=${encodeURIComponent(name)}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${githubToken()}`,
+      Accept: 'application/vnd.github+json',
+      'Content-Type': 'application/octet-stream',
+      'User-Agent': 'passtuck-release',
+    },
+    body: readFileSync(file),
+  });
+  if (!res.ok) fail(`Uploading ${name} failed: ${res.status} ${await res.text()}`);
+  done(`Uploaded ${name}`);
+}
+
+async function uploadRenderer(release) {
+  const archive = path.join(ROOT, 'release', RENDERER_ASSET);
+  mkdirSync(path.dirname(archive), { recursive: true });
+  await run(TAR, ['-czf', archive, '-C', path.join(ROOT, 'renderer'), '.'], { cwd: ROOT, label: 'tar' });
+  await uploadFile(release, archive);
+  rmSync(archive, { force: true });
+}
+
+async function deleteAsset(release, name) {
+  const fresh = await github('GET', `${repoPath}/releases/${release.id}`);
+  for (const a of fresh.assets.filter((x) => x.name === name)) await github('DELETE', `${repoPath}/releases/assets/${a.id}`);
+}
+
+async function fetchRenderer(tag) {
+  const release = await findRelease(tag);
+  const asset = release?.assets.find((a) => a.name === RENDERER_ASSET);
+  if (!asset) fail(`No ${RENDERER_ASSET} in release ${tag}`);
+  const res = await fetch(`https://api.github.com${repoPath}/releases/assets/${asset.id}`, {
+    headers: { Authorization: `Bearer ${githubToken()}`, Accept: 'application/octet-stream', 'User-Agent': 'passtuck-release' },
+  });
+  if (!res.ok) fail(`Downloading the web client failed: ${res.status}`);
+  const archive = path.join(ROOT, RENDERER_ASSET);
+  writeFileSync(archive, Buffer.from(await res.arrayBuffer()));
+  const target = path.join(ROOT, 'renderer');
+  rmSync(target, { recursive: true, force: true });
+  mkdirSync(target, { recursive: true });
+  await run(TAR, ['-xzf', archive, '-C', target], { cwd: ROOT, label: 'tar' });
+  rmSync(archive, { force: true });
+  if (!existsSync(path.join(target, 'index.html'))) fail('The downloaded web client has no index.html');
+  done(`Web client for ${tag} unpacked into renderer/`);
+}
 
 function bumpVersion(current, kind) {
   if (/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(kind)) return kind;
@@ -71,8 +122,10 @@ async function draft(tag, sha) {
 }
 
 async function publish(tag) {
-  const release = await findRelease(tag);
-  if (!release) fail(`Release ${tag} not found`);
+  const found = await findRelease(tag);
+  if (!found) fail(`Release ${tag} not found`);
+  await deleteAsset(found, RENDERER_ASSET);
+  const release = await github('GET', `${repoPath}/releases/${found.id}`);
   const names = new Set(release.assets.map((a) => a.name));
   const missing = ASSETS.map(([, file]) => file).filter((f) => !names.has(f));
   if (missing.length) console.log(`${c.yellow('●')} Not in this release: ${missing.join(', ')}`);
@@ -165,18 +218,25 @@ async function buildLocal(tag) {
     await run(process.execPath, [path.join(ROOT, 'scripts', 'vm.mjs'), 'build', '--publish'], { label: 'vm build', cwd: ROOT, env });
   }
 
-  if (process.platform !== 'darwin' && !flag('no-mac')) await buildMacInCi(tag);
+  if (process.platform !== 'darwin' && !flag('no-mac')) await macViaCi(tag);
 
   await publish(tag);
 }
 
+async function macViaCi(tag) {
+  const release = await findRelease(tag);
+  if (!release) fail(`Release ${tag} not found`);
+  if (!existsSync(path.join(ROOT, 'renderer', 'index.html'))) fail('renderer/ is empty. Run: npm run renderer');
+  await uploadRenderer(release);
+  try {
+    await buildMacInCi(tag);
+  } finally {
+    await deleteAsset(release, RENDERER_ASSET);
+  }
+}
+
 async function buildMacInCi(tag) {
   step(`Building macOS for ${tag} in GitHub Actions`);
-  const secret = await github('GET', `${repoPath}/actions/secrets/APP_DEPLOY_KEY`).catch(() => null);
-  if (!secret) {
-    console.log(`${c.yellow('●')} Skipping macOS: the APP_DEPLOY_KEY secret is not set (see README → CI secrets)`);
-    return;
-  }
   const since = Date.now() - 5000;
   await github('POST', `${repoPath}/actions/workflows/release.yml/dispatches`, { ref: 'main', inputs: { tag, platforms: 'mac' } });
   let runInfo = null;
@@ -220,6 +280,24 @@ const commands = {
     if (!release.draft) fail(`Release ${tag} is already published`);
     if (git('rev-parse', 'HEAD') !== git('rev-list', '-n', '1', tag)) fail(`Check out ${tag} before resuming it`);
     await buildLocal(tag);
+  },
+  mac: async () => {
+    const tag = String(arg('tag') ?? `v${pkg().version}`);
+    await macViaCi(tag);
+  },
+  upload: async () => {
+    const tag = String(arg('tag') ?? '');
+    if (!tag.startsWith('v')) fail('Pass --tag vX.Y.Z');
+    const release = await findRelease(tag);
+    if (!release) fail(`Release ${tag} not found`);
+    const files = process.argv.slice(3).filter((a) => !a.startsWith('--') && a !== tag && existsSync(a));
+    if (!files.length) fail('No files to upload');
+    for (const file of files) await uploadFile(release, file);
+  },
+  'fetch-renderer': async () => {
+    const tag = String(arg('tag') ?? '');
+    if (!tag.startsWith('v')) fail('Pass --tag vX.Y.Z');
+    await fetchRenderer(tag);
   },
   publish: async () => {
     const tag = String(arg('tag') ?? process.env.GITHUB_REF_NAME ?? '');

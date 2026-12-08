@@ -42,7 +42,12 @@ jobs:
         with:
           node-version: 24
       - id: draft
-        run: node scripts/release.mjs draft --tag "$TAG" --sha "$(git rev-parse HEAD)"
+        run: |
+          if [ "$PLATFORMS" = "all" ]; then
+            node scripts/release.mjs draft --tag "$TAG" --sha "$(git rev-parse HEAD)"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - id: matrix
@@ -70,6 +75,7 @@ jobs:
           ref: ${{ env.TAG }}
 
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        if: env.PLATFORMS == 'all'
         with:
           repository: passtuck/app
           ref: ${{ env.APP_REF }}
@@ -81,9 +87,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            .app-src/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Linux packaging tools
         if: runner.os == 'Linux'
@@ -92,10 +96,24 @@ jobs:
       - run: npm ci --no-audit --no-fund
 
       - name: Build web client
+        if: env.PLATFORMS == 'all'
         run: node scripts/renderer.mjs --app .app-src --ci
 
+      - name: Fetch web client from the draft release
+        if: env.PLATFORMS != 'all'
+        run: node scripts/release.mjs fetch-renderer --tag "$TAG"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build and upload
-        run: node node_modules/electron-builder/cli.js --config electron-builder.config.cjs ${{ matrix.target }} --publish always
+        shell: bash
+        run: |
+          if [ "$PLATFORMS" = "all" ]; then
+            node node_modules/electron-builder/cli.js --config electron-builder.config.cjs ${{ matrix.target }} --publish always
+          else
+            node node_modules/electron-builder/cli.js --config electron-builder.config.cjs ${{ matrix.target }} --publish never
+            node scripts/release.mjs upload --tag "$TAG" release/*.dmg release/*.zip release/*.blockmap release/latest-mac.yml
+          fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CSC_LINK || runner.os == 'Windows' && secrets.WIN_CSC_LINK || '' }}
