@@ -131,9 +131,13 @@ async function cut() {
   if (git('tag', '--list', tag)) fail(`Tag ${tag} already exists`);
 
   step(`Releasing ${c.bold(tag)} (was ${current})${local ? ' — building on this machine and the Linux VM' : ' — building in GitHub Actions'}`);
-  writeVersion(version);
-  git('add', 'package.json', 'package-lock.json');
-  git('commit', '--quiet', '-m', local ? `Release ${version} [skip ci]` : `Release ${version}`);
+  if (version !== current) {
+    writeVersion(version);
+    git('add', 'package.json', 'package-lock.json');
+    git('commit', '--quiet', '-m', local ? `Release ${version} [skip ci]` : `Release ${version}`);
+  } else if (local) {
+    git('commit', '--quiet', '--allow-empty', '-m', `Release ${version} [skip ci]`);
+  }
   git('tag', '-a', tag, '-m', `Passtuck ${version}`);
   const sha = git('rev-parse', 'HEAD');
 
