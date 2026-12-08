@@ -8,7 +8,7 @@ module.exports = {
     output: 'release',
     buildResources: 'build',
   },
-  files: ['src/**/*', 'package.json', '!**/*.map'],
+  files: ['src/**/*', 'build/icon.png', 'package.json', '!**/*.map'],
   extraResources: [{ from: 'renderer', to: 'renderer', filter: ['**/*'] }],
   extraMetadata: {
     passtuck: { signed, builtAt: new Date().toISOString() },

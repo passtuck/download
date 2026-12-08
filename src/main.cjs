@@ -2,9 +2,12 @@ const { app, BrowserWindow, ipcMain, nativeTheme, protocol, session, shell } = r
 const log = require('electron-log/main');
 const fs = require('node:fs');
 const path = require('node:path');
+const autostart = require('./autostart.cjs');
 const config = require('./config.cjs');
 const i18n = require('./i18n.cjs');
 const menu = require('./menu.cjs');
+const tray = require('./tray.cjs');
+const ui = require('./ui.cjs');
 const updater = require('./updater.cjs');
 const windowState = require('./window-state.cjs');
 
@@ -105,7 +108,7 @@ function trusted(handler) {
   };
 }
 
-function createWindow() {
+function createWindow({ hidden = false } = {}) {
   const saved = windowState.restore();
   const win = new BrowserWindow({
     width: saved.width,
@@ -136,11 +139,22 @@ function createWindow() {
   menu.attachContextMenu(win.webContents);
 
   const reveal = () => {
-    if (win.isDestroyed() || win.isVisible()) return;
+    if (hidden || win.isDestroyed() || win.isVisible()) return;
     if (saved.maximized) win.maximize();
     win.show();
     win.focus();
   };
+  win.on('close', (e) => {
+    if (quitting || config.get().closeToTray === false) return;
+    e.preventDefault();
+    if (win.isFullScreen()) {
+      win.once('leave-full-screen', () => win.hide());
+      win.setFullScreen(false);
+    } else {
+      win.hide();
+    }
+  });
+  win.on('show', () => setImmediate(() => ui.flush()));
   win.on('focus', () => {
     if (!win.isDestroyed()) win.webContents.focus();
   });
@@ -172,6 +186,41 @@ function createWindow() {
   win.loadURL(`${APP_ORIGIN}/index.html`);
   mainWindow = win;
   return win;
+}
+
+function showWindow() {
+  const win = mainWindow && !mainWindow.isDestroyed() ? mainWindow : createWindow();
+  if (win.isMinimized()) win.restore();
+  if (!win.isVisible()) {
+    if (windowState.restore().maximized) win.maximize();
+    win.show();
+  }
+  win.focus();
+  return win;
+}
+
+function quit() {
+  quitting = true;
+  app.quit();
+}
+
+function desktopSettings() {
+  const c = config.get();
+  return {
+    closeToTray: c.closeToTray !== false,
+    startHidden: c.startHidden !== false,
+    launchAtLogin: autostart.enabled(),
+    launchSupported: autostart.supported(),
+  };
+}
+
+async function updateDesktopSettings(patch) {
+  const next = {};
+  if (typeof patch?.closeToTray === 'boolean') next.closeToTray = patch.closeToTray;
+  if (typeof patch?.startHidden === 'boolean') next.startHidden = patch.startHidden;
+  if (Object.keys(next).length) await config.update(next);
+  if (typeof patch?.launchAtLogin === 'boolean') await autostart.set(patch.launchAtLogin);
+  return desktopSettings();
 }
 
 function serveRenderer() {
@@ -223,6 +272,7 @@ function registerIpc() {
     if (!isTrustedSender(e.senderFrame)) return;
     i18n.setLocale(String(value));
     menu.build();
+    tray.render();
   });
 
   ipcMain.handle(
@@ -235,18 +285,17 @@ function registerIpc() {
   );
 
   ipcMain.handle('desktop:update-get', trusted(() => updater.state()));
-  ipcMain.handle('desktop:update-check', trusted(() => updater.check({ interactive: true })));
+  ipcMain.handle('desktop:update-check', trusted(() => updater.check()));
   ipcMain.handle('desktop:update-install', trusted(() => updater.install()));
   ipcMain.handle('desktop:update-auto', trusted((_e, enabled) => updater.setAuto(!!enabled)));
   ipcMain.handle('desktop:open-logs', trusted(() => menu.showLogs()));
+  ipcMain.handle('desktop:prompts-ready', trusted((e) => ui.markReady(e.sender)));
+  ipcMain.handle('desktop:settings-get', trusted(() => desktopSettings()));
+  ipcMain.handle('desktop:settings-set', trusted((_e, patch) => updateDesktopSettings(patch)));
+  ipcMain.handle('desktop:quit', trusted(() => quit()));
 }
 
-app.on('second-instance', () => {
-  const win = mainWindow ?? createWindow();
-  if (win.isMinimized()) win.restore();
-  win.show();
-  win.focus();
-});
+app.on('second-instance', () => showWindow());
 
 app.on('web-contents-created', (_e, contents) => {
   contents.on('will-attach-webview', (e) => e.preventDefault());
@@ -264,12 +313,17 @@ app.whenReady().then(() => {
 
   registerIpc();
   menu.build();
-  createWindow();
+  ui.bind({ get: () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : null), show: showWindow });
+  const hidden = autostart.launchedAtLogin() && config.get().startHidden !== false;
+  createWindow({ hidden });
+  tray.create({ show: showWindow, quit });
+  updater.setBeforeInstall(() => {
+    quitting = true;
+  });
+  autostart.refresh();
   updater.start();
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
+  app.on('activate', () => showWindow());
 });
 
 app.on('window-all-closed', () => {

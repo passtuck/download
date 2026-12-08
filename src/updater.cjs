@@ -1,9 +1,9 @@
-const { app, BrowserWindow, dialog, powerMonitor, shell } = require('electron');
+const { app, BrowserWindow, powerMonitor } = require('electron');
 const log = require('electron-log/main');
 const { autoUpdater } = require('electron-updater');
 const pkg = require('../package.json');
 const config = require('./config.cjs');
-const { t } = require('./i18n.cjs');
+const ui = require('./ui.cjs');
 
 const CHECK_EVERY_MS = 4 * 60 * 60 * 1000;
 const FIRST_CHECK_DELAY_MS = 10 * 1000;
@@ -16,6 +16,8 @@ let manual = false;
 let prompted = null;
 let timer = null;
 let checking = null;
+const watchers = new Set();
+let beforeInstall = () => {};
 
 function supported() {
   if (!app.isPackaged && !process.env.PASSTUCK_FORCE_UPDATES) return false;
@@ -39,49 +41,22 @@ function publicState() {
 function setState(patch) {
   state = { ...state, ...patch };
   const snapshot = publicState();
+  for (const fn of watchers) fn(snapshot);
   for (const win of BrowserWindow.getAllWindows()) {
     if (!win.isDestroyed()) win.webContents.send('desktop:update-state', snapshot);
   }
 }
 
-function focusedWindow() {
-  return BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? null;
+function promptRestart(version, reveal = false) {
+  if (prompted === version && !reveal) return;
+  prompted = version;
+  ui.prompt({ kind: 'ready', version }, { reveal });
 }
 
-async function promptRestart(version) {
+function promptDownload(version) {
   if (prompted === version) return;
   prompted = version;
-  const win = focusedWindow();
-  const options = {
-    type: 'info',
-    title: t('readyTitle'),
-    message: t('readyMessage', { version }),
-    detail: t('readyDetail'),
-    buttons: [t('restart'), t('later')],
-    defaultId: 0,
-    cancelId: 1,
-    noLink: true,
-  };
-  const { response } = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
-  if (response === 0) install();
-}
-
-async function promptDownload(version) {
-  if (prompted === version) return;
-  prompted = version;
-  const win = focusedWindow();
-  const options = {
-    type: 'info',
-    title: t('availableTitle'),
-    message: t('availableMessage', { version }),
-    detail: t('availableDetail'),
-    buttons: [t('download'), t('later')],
-    defaultId: 0,
-    cancelId: 1,
-    noLink: true,
-  };
-  const { response } = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
-  if (response === 0) shell.openExternal(RELEASES_URL);
+  ui.prompt({ kind: 'available', version, url: RELEASES_URL });
 }
 
 function wire() {
@@ -97,9 +72,7 @@ function wire() {
     setState({ status: 'latest', version: null, percent: 0 });
     if (manual) {
       manual = false;
-      const win = focusedWindow();
-      const options = { type: 'info', title: t('latestTitle'), message: t('latestMessage', { version: app.getVersion() }), buttons: [t('ok')], noLink: true };
-      if (win) dialog.showMessageBox(win, options);
+      ui.prompt({ kind: 'latest', version: app.getVersion() }, { reveal: true });
     }
   });
   autoUpdater.on('update-available', (info) => {
@@ -120,9 +93,7 @@ function wire() {
     setState({ status: 'error', error: String(err?.message ?? err).split('\n')[0].slice(0, 300) });
     if (manual) {
       manual = false;
-      const win = focusedWindow();
-      const options = { type: 'warning', title: t('errorTitle'), message: t('errorMessage'), detail: state.error ?? '', buttons: [t('ok')], noLink: true };
-      if (win) dialog.showMessageBox(win, options);
+      ui.prompt({ kind: 'error', error: state.error ?? '' }, { reveal: true });
     }
   });
 }
@@ -133,10 +104,7 @@ async function check({ interactive = false } = {}) {
     return publicState();
   }
   if (state.status === 'downloaded') {
-    if (interactive) {
-      prompted = null;
-      promptRestart(state.version);
-    }
+    if (interactive) promptRestart(state.version, true);
     return publicState();
   }
   if (checking) return checking;
@@ -153,6 +121,8 @@ async function check({ interactive = false } = {}) {
 
 function install() {
   if (state.status !== 'downloaded') return false;
+  ui.clear();
+  beforeInstall();
   setImmediate(() => autoUpdater.quitAndInstall(true, true));
   return true;
 }
@@ -185,4 +155,13 @@ function start() {
   });
 }
 
-module.exports = { start, check, install, setAuto, state: publicState, RELEASES_URL };
+function setBeforeInstall(fn) {
+  beforeInstall = fn;
+}
+
+function onState(fn) {
+  watchers.add(fn);
+  return () => watchers.delete(fn);
+}
+
+module.exports = { start, check, install, setAuto, onState, setBeforeInstall, state: publicState, RELEASES_URL };
