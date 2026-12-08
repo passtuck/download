@@ -237,15 +237,16 @@ async function macViaCi(tag) {
 
 async function buildMacInCi(tag) {
   step(`Building macOS for ${tag} in GitHub Actions`);
-  const since = Date.now() - 5000;
+  const workflowRuns = `${repoPath}/actions/workflows/release.yml/runs?event=workflow_dispatch&per_page=20`;
+  const before = new Set(((await github('GET', workflowRuns).catch(() => null))?.workflow_runs ?? []).map((r) => r.id));
   await github('POST', `${repoPath}/actions/workflows/release.yml/dispatches`, { ref: 'main', inputs: { tag, platforms: 'mac' } });
   let runInfo = null;
   let last = '';
   const started = Date.now();
   while (Date.now() - started < 60 * 60 * 1000) {
     await new Promise((r) => setTimeout(r, 15_000));
-    const runs = await github('GET', `${repoPath}/actions/workflows/release.yml/runs?event=workflow_dispatch&per_page=10`).catch(() => null);
-    runInfo = runs?.workflow_runs?.find((r) => Date.parse(r.created_at) >= since) ?? runInfo;
+    const runs = await github('GET', workflowRuns).catch(() => null);
+    runInfo = runs?.workflow_runs?.find((r) => !before.has(r.id)) ?? runInfo;
     const status = runInfo ? `${runInfo.status}${runInfo.conclusion ? `/${runInfo.conclusion}` : ''}` : 'queued';
     if (status !== last) {
       console.log(`  ${c.dim(new Date().toLocaleTimeString())} ${status}${runInfo ? ` ${c.dim(runInfo.html_url)}` : ''}`);
@@ -307,4 +308,7 @@ const commands = {
 };
 
 const sub = process.argv[2];
+if (sub && !commands[sub] && !sub.startsWith('--') && !/^(patch|minor|major|d+.d+.d+(-[w.]+)?)$/.test(sub)) {
+  fail(`Unknown command "${sub}". Use patch, minor, major, x.y.z or one of: ${Object.keys(commands).join(', ')}`);
+}
 await (commands[sub] ?? cut)().catch((err) => fail(err.message));

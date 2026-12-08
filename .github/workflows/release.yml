@@ -99,7 +99,14 @@ jobs:
         if: env.PLATFORMS == 'all'
         run: node scripts/renderer.mjs --app .app-src --ci
 
-      - name: Fetch web client from the draft release
+      - name: Use release tooling from the workflow branch
+        if: env.PLATFORMS != 'all'
+        shell: bash
+        run: |
+          git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout FETCH_HEAD -- scripts
+
+      - name: Fetch web client from the release
         if: env.PLATFORMS != 'all'
         run: node scripts/release.mjs fetch-renderer --tag "$TAG"
         env:
