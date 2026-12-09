@@ -308,7 +308,7 @@ const commands = {
 };
 
 const sub = process.argv[2];
-if (sub && !commands[sub] && !sub.startsWith('--') && !/^(patch|minor|major|d+.d+.d+(-[w.]+)?)$/.test(sub)) {
+if (sub && !commands[sub] && !sub.startsWith('--') && !/^(patch|minor|major|\d+\.\d+\.\d+(-[\w.]+)?)$/.test(sub)) {
   fail(`Unknown command "${sub}". Use patch, minor, major, x.y.z or one of: ${Object.keys(commands).join(', ')}`);
 }
 await (commands[sub] ?? cut)().catch((err) => fail(err.message));
