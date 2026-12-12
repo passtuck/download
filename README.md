@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="build/icon.png" width="96" height="96" alt="Passtuck">
+  <img src="docs/assets/banner.png" alt="Passtuck on a phone and in the browser" width="100%">
 </p>
 
 <h1 align="center">Passtuck for desktop</h1>
@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://github.com/passtuck/download/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/passtuck/download?label=latest&color=5c3efc"></a>
   <a href="https://github.com/passtuck/download/actions/workflows/release.yml"><img alt="Release build" src="https://github.com/passtuck/download/actions/workflows/release.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-5c3efc"></a>
 </p>
 
 ## Download
@@ -119,6 +120,27 @@ Versions with a suffix (`-beta.1`) are published as pre-releases and only reach 
 
 Without signing certificates the builds still work: Windows shows a SmartScreen prompt and macOS updates fall back to the download page.
 
+## Repositories
+
+| Repository | What it is |
+|---|---|
+| [backend-go](https://github.com/passtuck/backend-go) | API server in Go and PostgreSQL |
+| [app](https://github.com/passtuck/app) | Web client and all client-side cryptography |
+| [extension](https://github.com/passtuck/extension) | Browser extension for Chrome and Firefox |
+| [download](https://github.com/passtuck/download) | Desktop app for Windows, macOS and Linux |
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Security
+
+Please do not report vulnerabilities in public issues. See [SECURITY.md](SECURITY.md) for how to report them privately.
+
 ## License
 
-Source available, view only. See [LICENSE](LICENSE).
+Copyright © 2026 Passtuck.
+
+Passtuck is licensed under the [GNU Affero General Public License v3.0](LICENSE). You may use, study, change and share it, including running it as a service. If you run a modified version for other people over a network, you must offer them its source code under the same license.
+
+"Passtuck" and the Passtuck logo are trademarks of the project and are not covered by the code license. A public fork or hosted service needs its own name.

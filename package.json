@@ -6,7 +6,7 @@
   "private": true,
   "description": "Passtuck password manager for Windows, macOS and Linux",
   "homepage": "https://passtuck.com",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "AGPL-3.0-only",
   "author": {
     "name": "Passtuck",
     "email": "support@passtuck.com",
