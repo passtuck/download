@@ -15,6 +15,10 @@
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-5c3efc"></a>
 </p>
 
+<p align="center">
+  📖 <a href="https://docs.passtuck.com/en/apps/desktop.html"><b>Documentation</b></a>
+</p>
+
 ## Download
 
 | Platform | Package |
