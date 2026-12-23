@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.2
 
 - Linux: launch at login works when the program path contains special characters.
 - Security: updated electron-updater, electron-builder and nested dependencies with known vulnerabilities.
