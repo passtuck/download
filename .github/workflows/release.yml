@@ -63,6 +63,8 @@ jobs:
   build:
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     needs: draft
     if: needs.draft.outputs.skip != 'true'
     strategy:
@@ -132,6 +134,26 @@ jobs:
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+
+      - id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: |
+            release/*.exe
+            release/*.dmg
+            release/*.zip
+            release/*.AppImage
+            release/*.deb
+            release/*.rpm
+
+      - name: Upload provenance
+        shell: bash
+        run: |
+          cp "$BUNDLE" "passtuck-${RUNNER_OS}.intoto.jsonl"
+          node scripts/release.mjs upload --tag "$TAG" "passtuck-${RUNNER_OS}.intoto.jsonl"
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
