@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.4
+
+- Offline mode: entries can be viewed, searched and copied without internet, including after a restart.
+- Entries viewed offline are added to the activity log when the connection returns.
+- The encrypted offline copy can be turned off in Settings → Desktop app.
+- Bank card details can be requested by link.
+
 ## 1.0.3
 
 - Secret key: an optional second key that protects your account together with the master password.
