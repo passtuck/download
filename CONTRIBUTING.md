@@ -18,7 +18,7 @@ Thank you for helping. Bug reports, ideas and pull requests are all welcome.
 4. Run the checks and try your change in the app:
 
    ```bash
-   npm run check && npm start
+   npm run check && npm test && npm start
    ```
 
 5. Open the pull request and explain what it changes and why.

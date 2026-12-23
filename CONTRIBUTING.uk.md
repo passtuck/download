@@ -18,7 +18,7 @@
 4. Запустіть перевірки й спробуйте зміну в застосунку:
 
    ```bash
-   npm run check && npm start
+   npm run check && npm test && npm start
    ```
 
 5. Відкрийте pull request і поясніть, що і навіщо змінено.
