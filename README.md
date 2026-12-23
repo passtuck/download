@@ -13,6 +13,7 @@
   <a href="https://github.com/passtuck/download/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/passtuck/download?label=latest&color=5c3efc"></a>
   <a href="https://github.com/passtuck/download/actions/workflows/release.yml"><img alt="Release build" src="https://github.com/passtuck/download/actions/workflows/release.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-5c3efc"></a>
+  <a href="https://www.bestpractices.dev/projects/18620"><img alt="OpenSSF Best Practices" src="https://www.bestpractices.dev/projects/18620/badge"></a>
 </p>
 
 <p align="center">
