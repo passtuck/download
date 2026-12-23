@@ -42,7 +42,7 @@
   "devDependencies": {
     "electron": "43.9.1",
     "electron-builder": "^26.18.1",
-    "fast-check": "^4.11.1"
+    "fast-check": "^5.0.1"
   },
   "allowScripts": {
     "electron@43.9.1": true
