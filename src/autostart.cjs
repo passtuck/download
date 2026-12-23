@@ -12,7 +12,8 @@ function linuxFile() {
 
 function linuxExec() {
   const bin = process.env.APPIMAGE || process.execPath;
-  return `"${bin.replace(/"/g, '\\"')}" ${HIDDEN_ARG}`;
+  const quoted = bin.replace(/[\\"`$]/g, '\\$&').replace(/\\/g, '\\\\').replace(/%/g, '%%');
+  return `"${quoted}" ${HIDDEN_ARG}`;
 }
 
 function supported() {
