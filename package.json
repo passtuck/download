@@ -36,13 +36,30 @@
   },
   "dependencies": {
     "electron-log": "^5.4.4",
-    "electron-updater": "^6.8.11"
+    "electron-updater": "^6.8.12"
   },
   "devDependencies": {
     "electron": "43.9.1",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.1"
   },
   "allowScripts": {
     "electron@43.9.1": true
+  },
+  "overrides": {
+    "electron-updater": {
+      "semver": "^7.8.6"
+    },
+    "app-builder-lib": {
+      "semver": "^7.8.6",
+      "minimatch": "^11.0.22"
+    },
+    "tar": "^8.1.12",
+    "plist": "^5.0.1",
+    "@electron/universal": {
+      "minimatch": "^11.0.22",
+      "dir-compare": {
+        "minimatch": "^3.1.5"
+      }
+    }
   }
 }
