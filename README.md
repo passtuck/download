@@ -54,7 +54,7 @@ Passtuck updates itself. It checks for a new version on start, after the compute
 
 Closing the window keeps Passtuck running in the system tray; quit from the tray menu or **Settings → Desktop app → Quit Passtuck**. In the same tab you can launch Passtuck at system startup (optionally minimized to the tray) and turn minimize-to-tray off. The tray menu also offers update checks and *Restart to update* once a new version is downloaded.
 
-By default the app connects to `https://app.passtuck.com`. A self-hosted server can be set on the sign-in screen.
+By default the app connects to `https://app.passtuck.com`.
 
 ---
 
