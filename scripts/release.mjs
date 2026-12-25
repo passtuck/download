@@ -81,6 +81,10 @@ function writeVersion(version) {
     if (json.packages?.['']) json.packages[''].version = version;
     writeFileSync(full, `${JSON.stringify(json, null, 2)}\n`);
   }
+  const cargo = path.join(ROOT, 'native', 'Cargo.toml');
+  writeFileSync(cargo, readFileSync(cargo, 'utf8').replace(/^(\[workspace\.package\]\r?\nversion = ")[^"]+/m, `$1${version}`));
+  const lock = path.join(ROOT, 'native', 'Cargo.lock');
+  writeFileSync(lock, readFileSync(lock, 'utf8').replace(/^(name = "passtuck-(?:api|core|native)"\r?\nversion = ")[^"]+/gm, `$1${version}`));
 }
 
 function notes(tag) {
@@ -186,7 +190,7 @@ async function cut() {
   step(`Releasing ${c.bold(tag)} (was ${current})${local ? ' — building on this machine and the Linux VM' : ' — building in GitHub Actions'}`);
   if (version !== current) {
     writeVersion(version);
-    git('add', 'package.json', 'package-lock.json');
+    git('add', 'package.json', 'package-lock.json', 'native/Cargo.toml', 'native/Cargo.lock');
     git('commit', '--quiet', '-m', local ? `Release ${version} [skip ci]` : `Release ${version}`);
   } else if (local) {
     git('commit', '--quiet', '--allow-empty', '-m', `Release ${version} [skip ci]`);
