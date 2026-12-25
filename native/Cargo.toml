@@ -25,6 +25,7 @@ i-slint-renderer-software = { version = "=1.19.1", default-features = false }
 miniz_oxide = "0.8"
 image = { version = "0.25", default-features = false, features = ["gif", "ico", "jpeg", "png", "webp"] }
 ml-kem = { version = "0.2", features = ["deterministic", "zeroize"] }
+objc2 = "0.6"
 p256 = { version = "0.14", features = ["ecdh", "getrandom", "pkcs8"] }
 png = "0.18"
 qrcode = { version = "0.14", default-features = false }

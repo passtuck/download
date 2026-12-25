@@ -42,7 +42,7 @@ async function mac() {
 }
 
 async function plain() {
-  await cargo();
+  if (!flag('no-build')) await cargo();
   const dir = path.join(STAGE, 'app');
   mkdirSync(dir, { recursive: true });
   const [built, name] = isWindows ? ['passtuck-native.exe', 'Passtuck.exe'] : ['passtuck-native', 'passtuck'];

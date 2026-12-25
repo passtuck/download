@@ -53,12 +53,25 @@ jobs:
         shell: bash
         run: cargo test --locked --workspace
 
+      - name: Build for older Linux systems
+        if: runner.os == 'Linux'
+        run: docker run --rm -v "$PWD:/work" -w /work/native ubuntu:20.04 bash packaging/linux-build.sh
+
       - name: Build and package
-        run: node scripts/native.mjs
+        shell: bash
+        run: node scripts/native.mjs ${{ runner.os == 'Linux' && '--no-build' || '' }}
 
       - name: Start the program
         shell: bash
         run: node scripts/smoke.mjs
+
+      - name: Install the package
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./release/Passtuck-amd64.deb
+          test -x /usr/bin/passtuck
+          sudo apt-get remove -y passtuck-desktop
+          test ! -e /usr/bin/passtuck
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

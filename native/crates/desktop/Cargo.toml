@@ -32,6 +32,9 @@ png = { workspace = true, optional = true }
 [target."cfg(windows)".dependencies]
 windows-sys.workspace = true
 
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2.workspace = true
+
 [build-dependencies]
 serde_json.workspace = true
 slint-build.workspace = true
