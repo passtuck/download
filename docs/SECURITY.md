@@ -41,8 +41,8 @@ We will keep you updated while we work on the fix, agree on a disclosure date wi
 ## Scope
 
 In scope:
-- the desktop app for Windows, macOS and Linux built with Electron
-- escaping the renderer sandbox, unsafe navigation or opening of external links
+- the desktop app for Windows, macOS and Linux written in Rust
+- unsafe opening of external links, files or the clipboard
 - the auto-updater, release manifests and the packaged installers
 
 Out of scope:

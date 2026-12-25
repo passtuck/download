@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.5
+
+- The app is rewritten in Rust without a browser engine: the installer is about ten times smaller, it starts faster and uses less memory.
+- Accounts, secret keys and settings move over from the previous version on the first start. A quick unlock PIN has to be set again.
+- A small window next to the tray icon for quick access to entries.
+- Sessions can have a note, for example "Work laptop".
+- Ending all other sessions also turns off quick unlock on those devices.
+- macOS: the menu bar icon is no longer a white square.
+
 ## 1.0.4
 
 - Offline mode: entries can be viewed, searched and copied without internet, including after a restart.

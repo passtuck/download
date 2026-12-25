@@ -42,54 +42,37 @@ These links always point to the newest version. Older builds are on the [release
 
 ### Updates
 
-Passtuck updates itself. It checks for a new version on start, after the computer wakes up and every 4 hours, downloads it in the background and asks before restarting. You can check manually or turn automatic updates off in **Settings → Desktop app**.
+Passtuck checks for a new version on start and every 4 hours. You can check manually or turn automatic updates off in **Settings → Desktop app**. Every downloaded file is compared with the hash from the release before it is started.
 
 | Package | How it updates |
 | --- | --- |
-| Windows installer | In place, silently, after the restart prompt |
+| Windows installer | Downloads in the background, installs silently after the restart prompt or when you quit |
 | AppImage | Replaces the AppImage file |
-| deb / rpm | Installs the new package, asks for your system password |
-| macOS | Signed builds update in place; unsigned builds open the download page |
+| deb / rpm, macOS | Tells you about the new version and opens the download page |
 
 ### Tray and startup
 
 Closing the window keeps Passtuck running in the system tray; quit from the tray menu or **Settings → Desktop app → Quit Passtuck**. In the same tab you can launch Passtuck at system startup (optionally minimized to the tray) and turn minimize-to-tray off. The tray menu also offers update checks and *Restart to update* once a new version is downloaded.
 
-By default the app connects to `https://app.passtuck.com`.
+The app only connects to `https://app.passtuck.com`, and to GitHub to look for updates.
 
 ---
 
 ## Development
 
-Requirements: Node.js 22+ and the web client checked out next to this repo (`../app`).
+The app is written in Rust with [Slint](https://slint.dev), without a browser engine. The code is in [`native/`](native), see [its README](native/README.md) for the layout.
 
-```bash
-npm install
-npm start
-```
-
-`npm start` builds the web client into `renderer/` the first time and opens the app. Run `npm run renderer` to rebuild it after changing `../app`.
+Requirements: stable Rust, and Node.js 22+ for packaging. On Linux also `pkg-config libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-dev`.
 
 | Command | What it does |
 | --- | --- |
-| `npm start` | Run the app from source |
-| `npm run renderer` | Build `../app` and copy it into `renderer/` |
-| `npm run build:win` / `build:mac` / `build:linux` | Package for one platform into `release/` |
-| `npm run check` | Syntax-check the main process and scripts |
+| `cargo run --release` in `native/` | Run the app from source |
+| `cargo test --workspace` in `native/` | Run the tests |
+| `npm ci && npm run build` | Build and package for the current system into `release/` |
 
-Environment variables: `PASSTUCK_SERVER_URL` overrides the server, `PASSTUCK_APP_DIR` points to the web client sources, `PASSTUCK_DISABLE_UPDATES=1` turns the updater off, `PASSTUCK_DEVTOOLS=1` allows DevTools in a packaged build.
+`PASSTUCK_DISABLE_UPDATES=1` turns the update check off.
 
-### Linux build VM (Windows)
-
-Linux packages are built in a dedicated WSL 2 machine `passtuck-build` (Ubuntu 24.04, Node 24, rpm and AppImage tooling).
-
-| Command | What it does |
-| --- | --- |
-| `npm run vm:setup` | Create the VM if missing and provision it (`vm/provision.sh`) |
-| `npm run vm:build` | Sync `../app` and this repo into the VM, build AppImage, deb and rpm into `release/linux/` |
-| `npm run vm:shell` | Open a shell in the VM |
-| `npm run vm status` | Show the VM state |
-| `npm run vm remove -- --yes` | Delete the VM |
+The previous Electron version (up to 1.0.4) is still in `src/`.
 
 ## Releasing
 
@@ -106,24 +89,13 @@ npm run release -- --wait    # also follow the CI run until the release is live
 It bumps the version, commits, tags `vX.Y.Z` and pushes. GitHub Actions then:
 
 1. creates a draft release with download links and generated notes,
-2. builds Windows, macOS and Linux in parallel from this repo and `passtuck/app` (`APP_REF`, default `main`),
-3. uploads installers and update manifests (`latest.yml`, `latest-mac.yml`, `latest-linux.yml`),
+2. tests, builds and starts the app on Windows, macOS and Linux,
+3. uploads installers, update manifests (`latest.yml`, `latest-mac.yml`, `latest-linux.yml`) and a build provenance attestation,
 4. publishes the release once every platform succeeded.
-
-`npm run release -- --local` builds Windows on this machine and Linux in the VM, starts the macOS build in GitHub Actions, waits for it and publishes the release. Add `--no-mac` to skip macOS.
 
 Versions with a suffix (`-beta.1`) are published as pre-releases and only reach apps that run a pre-release.
 
-### CI secrets
-
-| Secret | Required | Purpose |
-| --- | --- | --- |
-| `APP_DEPLOY_KEY` | yes | Read-only deploy key for `passtuck/app` |
-| `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD` | no | Windows code signing certificate (base64 `.pfx`) |
-| `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD` | no | Apple Developer ID certificate (base64 `.p12`) |
-| `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` | no | Notarization with an App Store Connect API key |
-
-Without signing certificates the builds still work: Windows shows a SmartScreen prompt and macOS updates fall back to the download page.
+The builds are not signed with a paid certificate yet: Windows shows a SmartScreen prompt and macOS asks to confirm the first launch.
 
 ## Repositories
 
