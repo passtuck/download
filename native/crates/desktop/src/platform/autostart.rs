@@ -81,7 +81,7 @@ mod system {
     fn file() -> Option<PathBuf> {
         let home = std::env::var_os("HOME").map(PathBuf::from);
         if cfg!(target_os = "macos") {
-            return Some(home?.join("Library/LaunchAgents/com.passtuck.native.plist"));
+            return Some(home?.join("Library/LaunchAgents/com.passtuck.desktop.plist"));
         }
         let base = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| home.map(|h| h.join(".config")))?;
         Some(base.join("autostart/passtuck.desktop"))
@@ -91,7 +91,7 @@ mod system {
         if cfg!(target_os = "macos") {
             let program = program.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
             return format!(
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>Label</key><string>com.passtuck.native</string><key>ProgramArguments</key><array><string>{program}</string><string>{HIDDEN}</string></array><key>RunAtLoad</key><true/></dict></plist>\n"
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>Label</key><string>com.passtuck.desktop</string><key>ProgramArguments</key><array><string>{program}</string><string>{HIDDEN}</string></array><key>RunAtLoad</key><true/></dict></plist>\n"
             );
         }
         let mut quoted = String::new();

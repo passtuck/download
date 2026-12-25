@@ -31,6 +31,7 @@ thread_local! {
 pub fn shape(app: &App) {
     let radius = if app.get_square() { 0. } else { app.get_corner() * app.window().scale_factor() };
     i_slint_renderer_software::CORNER_RADIUS.store(radius.round() as u32, Ordering::Relaxed);
+    super::system::round(if app.get_square() { 0. } else { app.get_corner() });
 }
 
 pub fn system_is_light(app: &App) -> bool {
@@ -193,6 +194,7 @@ pub fn attach(
                 if app.get_compact() {
                     app.window().with_winit_window(|w| popup(w, true));
                 }
+                shape(&app);
                 theme_changed(&app);
             } else if matches!(event, WindowEvent::ThemeChanged(_)) {
                 theme_changed(&app);

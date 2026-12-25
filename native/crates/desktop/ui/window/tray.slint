@@ -12,7 +12,8 @@ export component Tray inherits SystemTrayIcon {
     callback quit;
     icon: @image-url("../assets/images/app.png");
     tooltip: root.about;
-    title: "Passtuck";
+    in property <string> name;
+    title: root.name;
     clicked => { root.open(); }
     Menu {
         MenuItem { title: root.open-text; activated => { root.open(); } }

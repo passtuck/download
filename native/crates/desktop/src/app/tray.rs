@@ -11,6 +11,7 @@ pub fn show_language(tray: &Tray) {
 
 pub fn create(app: &App) -> Option<Tray> {
     let tray = Tray::new().ok()?;
+    tray.set_name(if cfg!(target_os = "macos") { "" } else { "Passtuck" }.into());
     show_language(&tray);
     let weak = app.as_weak();
     tray.on_open(move || {

@@ -30,5 +30,20 @@ if (process.platform === 'darwin') spawnSync('screencapture', ['-x', picture]);
 if (process.platform === 'linux') spawnSync('import', ['-display', ':77', '-window', 'root', picture]);
 if (ended !== null) fail(`The program ended by itself: ${ended}`);
 app.kill();
+if (process.platform === 'darwin') {
+  const bundle = path.join(stage, 'Passtuck.app');
+  const look = (name) => spawnSync('screencapture', ['-x', path.join(ROOT, 'release', `${name}-darwin.png`)]);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await wait(1500);
+  spawnSync('open', ['-n', bundle, '--env', `PASSTUCK_DATA_DIR=${env.PASSTUCK_DATA_DIR}`, '--args', '--hidden'], { stdio: 'inherit' });
+  await wait(6000);
+  look('hidden');
+  spawnSync('open', [bundle], { stdio: 'inherit' });
+  await wait(4000);
+  look('reopened');
+  const running = spawnSync('pgrep', ['-x', 'Passtuck'], { encoding: 'utf8' }).stdout.trim().split('\n').filter(Boolean);
+  if (running.length !== 1) fail(`Expected one running program, found ${running.length}`);
+  process.kill(Number(running[0]));
+}
 done('The program starts and keeps running');
 process.exit(0);

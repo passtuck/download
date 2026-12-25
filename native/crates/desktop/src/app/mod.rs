@@ -15,7 +15,7 @@ use crate::i18n::{self, Lang};
 use crate::platform::autostart::launched_hidden;
 use crate::platform::instance::Instance;
 use crate::platform::window::Dragged;
-use crate::platform::{config, copies, window};
+use crate::platform::{config, copies, system, window};
 use crate::App;
 use slint::ComponentHandle;
 
@@ -25,6 +25,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
     copies::enable(config.offline);
     let hidden = launched_hidden() && config.start_hidden;
     i18n::set(Lang::parse(&config.locale).unwrap_or(Lang::En));
+    system::prepare()?;
     let app = App::new()?;
     show_language(&app);
     set_theme(&app, Some(config.theme.as_str()).filter(|t| !t.is_empty()));
@@ -47,6 +48,10 @@ pub fn run() -> Result<(), slint::PlatformError> {
     );
     let weak = app.as_weak();
     instance.listen(move || {
+        let _ = weak.upgrade_in_event_loop(|app| mini::open(&app, false));
+    });
+    let weak = app.as_weak();
+    system::on_reopen(move || {
         let _ = weak.upgrade_in_event_loop(|app| mini::open(&app, false));
     });
     let tray = tray::create(&app);

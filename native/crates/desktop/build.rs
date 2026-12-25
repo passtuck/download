@@ -6,7 +6,15 @@ fn main() {
     let config = slint_build::CompilerConfiguration::new().with_style("fluent-dark".into()).with_include_paths(vec![out.into()]);
     slint_build::compile_with_config("ui/app.slint", config).unwrap();
     #[cfg(windows)]
-    winresource::WindowsResource::new().set_icon("ui/assets/images/icon.ico").compile().unwrap();
+    if env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "windows") {
+        winresource::WindowsResource::new()
+            .set_icon("ui/assets/images/icon.ico")
+            .set("FileDescription", "Passtuck")
+            .set("ProductName", "Passtuck")
+            .set("CompanyName", "Passtuck")
+            .compile()
+            .unwrap();
+    }
 }
 
 fn markup(dir: &Path) -> String {
