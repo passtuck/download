@@ -8,11 +8,6 @@ on:
       tag:
         description: Existing tag to (re)build, e.g. v1.2.0
         required: true
-      platforms:
-        description: Platforms to build
-        type: choice
-        default: all
-        options: [all, mac]
 
 permissions:
   contents: read
@@ -23,9 +18,6 @@ concurrency:
 
 env:
   TAG: ${{ inputs.tag || github.ref_name }}
-  APP_REF: ${{ vars.APP_REF || 'main' }}
-  PLATFORMS: ${{ inputs.platforms || 'all' }}
-  MAC_RUNNER: ${{ vars.MAC_RUNNER || 'macos-15-intel' }}
 
 jobs:
   draft:
@@ -34,7 +26,6 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       skip: ${{ steps.draft.outputs.skip }}
-      matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -43,98 +34,44 @@ jobs:
         with:
           node-version: 24
       - id: draft
-        run: |
-          if [ "$PLATFORMS" = "all" ]; then
-            node scripts/release.mjs draft --tag "$TAG" --sha "$(git rev-parse HEAD)"
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          fi
+        run: node scripts/release.mjs draft --tag "$TAG" --sha "$(git rev-parse HEAD)"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - id: matrix
-        run: |
-          mac="{\"os\":\"${MAC_RUNNER}\",\"target\":\"--mac\"}"
-          if [ "$PLATFORMS" = "mac" ]; then
-            echo "matrix={\"include\":[$mac]}" >> "$GITHUB_OUTPUT"
-          else
-            echo "matrix={\"include\":[{\"os\":\"windows-latest\",\"target\":\"--win\"},$mac,{\"os\":\"ubuntu-24.04\",\"target\":\"--linux\"}]}" >> "$GITHUB_OUTPUT"
-          fi
 
   build:
+    needs: draft
+    if: needs.draft.outputs.skip != 'true'
+    uses: ./.github/workflows/native.yml
+    with:
+      ref: ${{ inputs.tag || github.ref_name }}
+
+  publish:
     permissions:
       contents: write
       id-token: write
       attestations: write
-    needs: draft
+      actions: read
+    needs: [draft, build]
     if: needs.draft.outputs.skip != 'true'
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.draft.outputs.matrix) }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           ref: ${{ env.TAG }}
-
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        if: env.PLATFORMS == 'all'
-        with:
-          repository: passtuck/app
-          ref: ${{ env.APP_REF }}
-          path: .app-src
-          ssh-key: ${{ secrets.APP_DEPLOY_KEY }}
-          persist-credentials: false
-
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Linux packaging tools
-        if: runner.os == 'Linux'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq rpm libarchive-tools
-
-      - run: npm ci --no-audit --no-fund
-
-      - name: Build web client
-        if: env.PLATFORMS == 'all'
-        run: node scripts/renderer.mjs --app .app-src --ci
-
-      - name: Use release tooling from the workflow branch
-        if: env.PLATFORMS != 'all'
-        shell: bash
+      - name: Collect the packages
         run: |
-          git fetch --no-tags --depth=1 origin "$GITHUB_SHA"
-          git checkout FETCH_HEAD -- scripts
-
-      - name: Fetch web client from the release
-        if: env.PLATFORMS != 'all'
-        run: node scripts/release.mjs fetch-renderer --tag "$TAG"
+          mkdir -p release
+          ids=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name | startswith("native-")) | .name')
+          for name in $ids; do gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$name" --dir release; done
+          rm -f release/*.png
+          ls -la release
+          for file in Passtuck-Setup-x64.exe latest.yml Passtuck-universal.dmg Passtuck-universal.zip latest-mac.yml Passtuck-x86_64.AppImage Passtuck-amd64.deb Passtuck-x86_64.rpm latest-linux.yml; do test -s "release/$file"; done
+          for file in latest.yml latest-mac.yml latest-linux.yml; do grep -qx "version: ${TAG#v}" "release/$file"; done
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and upload
-        shell: bash
-        run: |
-          for v in CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER; do
-            if [ -z "${!v}" ]; then unset "$v"; fi
-          done
-          if [ "$PLATFORMS" = "all" ]; then
-            node node_modules/electron-builder/cli.js --config electron-builder.config.cjs ${{ matrix.target }} --publish always
-          else
-            node node_modules/electron-builder/cli.js --config electron-builder.config.cjs ${{ matrix.target }} --publish never
-            node scripts/release.mjs upload --tag "$TAG" release/*.dmg release/*.zip release/*.blockmap release/latest-mac.yml
-          fi
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CSC_LINK || runner.os == 'Windows' && secrets.WIN_CSC_LINK || '' }}
-          CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CSC_KEY_PASSWORD || runner.os == 'Windows' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-
       - id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
         with:
@@ -145,44 +82,11 @@ jobs:
             release/*.AppImage
             release/*.deb
             release/*.rpm
-
-      - name: Upload provenance
-        shell: bash
+      - name: Upload and publish
         run: |
-          cp "$BUNDLE" "passtuck-${RUNNER_OS}.intoto.jsonl"
-          node scripts/release.mjs upload --tag "$TAG" "passtuck-${RUNNER_OS}.intoto.jsonl"
+          cp "$BUNDLE" release/passtuck.intoto.jsonl
+          node scripts/release.mjs upload --tag "$TAG" release/*
+          node scripts/release.mjs publish --tag "$TAG"
         env:
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: ${{ runner.os }}
-          path: |
-            release/*.exe
-            release/*.dmg
-            release/*.zip
-            release/*.AppImage
-            release/*.deb
-            release/*.rpm
-            release/*.yml
-          if-no-files-found: ignore
-          retention-days: 14
-
-  publish:
-    permissions:
-      contents: write
-    needs: [draft, build]
-    if: needs.draft.outputs.skip != 'true' && (inputs.platforms || 'all') == 'all'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with:
-          ref: ${{ env.TAG }}
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
-        with:
-          node-version: 24
-      - run: node scripts/release.mjs publish --tag "$TAG"
-        env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
