@@ -7,13 +7,16 @@ let tray = null;
 let handlers = { show: () => {}, quit: () => {} };
 
 function icon() {
-  const file = path.join(__dirname, '..', 'build', process.platform === 'darwin' ? 'trayTemplate.png' : 'icon.png');
-  let image = nativeImage.createFromPath(file);
-  if (image.isEmpty()) image = nativeImage.createFromPath(path.join(__dirname, '..', 'build', 'icon.png'));
+  const build = path.join(__dirname, '..', 'build');
+  if (process.platform === 'darwin') {
+    const template = nativeImage.createFromPath(path.join(build, 'trayTemplate.png'));
+    if (!template.isEmpty()) {
+      template.setTemplateImage(true);
+      return template;
+    }
+  }
   const size = process.platform === 'win32' ? 16 : process.platform === 'darwin' ? 18 : 22;
-  const resized = image.resize({ width: size, height: size, quality: 'best' });
-  if (process.platform === 'darwin') resized.setTemplateImage(file.endsWith('Template.png'));
-  return resized;
+  return nativeImage.createFromPath(path.join(build, 'icon.png')).resize({ width: size, height: size, quality: 'best' });
 }
 
 function render() {
