@@ -1,0 +1,19 @@
+import { Theme } from "../theme/theme.slint";
+
+export component Bar inherits Rectangle {
+    in property <length> content;
+    in property <length> pos;
+    callback moved(length);
+    property <length> track: root.height - 24px;
+    property <length> thumb: max(10px, root.track * min(1, root.height / max(1px, root.content)));
+    property <length> range: max(1px, root.content - root.height);
+    property <length> from;
+    width: 10px;
+    Path { x: 2px; y: 4px; width: 6px; height: 4px; viewbox-width: 6; viewbox-height: 4; commands: "M 3 0 L 6 4 L 0 4 Z"; fill: Theme.line-strong; }
+    Path { x: 2px; y: root.height - 8px; width: 6px; height: 4px; viewbox-width: 6; viewbox-height: 4; commands: "M 0 0 L 6 0 L 3 4 Z"; fill: Theme.line-strong; }
+    Rectangle { x: 2px; width: 6px; y: 12px + (root.track - root.thumb) * clamp(-root.pos / root.range, 0, 1); height: root.thumb; border-radius: 3px; background: Theme.line-strong; }
+    area := TouchArea {
+        pointer-event(e) => { if (e.kind == PointerEventKind.down) { root.from = root.pos; } }
+        moved => { if (self.pressed) { root.moved(clamp(root.from - (self.mouse-y - self.pressed-y) / max(1px, root.track - root.thumb) * root.range, -root.range, 0px)); } }
+    }
+}

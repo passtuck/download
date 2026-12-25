@@ -1,0 +1,85 @@
+import { Btn, IconBtn } from "../../components/button.slint";
+import { Panel } from "../../components/panel.slint";
+import { T, Title } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Status } from "parts.slint";
+import { Settings } from "state.slint";
+import { S } from "strings.slint";
+
+component Zoom inherits Rectangle {
+    in property <bool> enabled: true;
+    forward-focus: keys;
+    property <float> part: (Settings.photo-zoom - 1) / 3;
+    height: 20px;
+    accessible-role: slider;
+    accessible-label: S.set_avatarZoom;
+    accessible-value: Settings.photo-zoom;
+    accessible-value-minimum: 1;
+    accessible-value-maximum: 4;
+    accessible-value-step: 0.1;
+    accessible-action-increment => { Settings.zoom-photo(min(4, Settings.photo-zoom + 0.1)); }
+    accessible-action-decrement => { Settings.zoom-photo(max(1, Settings.photo-zoom - 0.1)); }
+    Rectangle { x: 0; height: 8px; border-radius: 4px; border-width: 1px; border-color: #b2b2b2; background: #efefef; }
+    Rectangle { x: 0; width: 8px + root.part * (parent.width - 16px); height: 8px; border-radius: 4px; background: Theme.accent; }
+    Rectangle { x: root.part * (parent.width - 16px); width: 16px; height: 16px; border-radius: 8px; background: Theme.accent; }
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.RightArrow || e.text == Key.UpArrow) { Settings.zoom-photo(min(4, Settings.photo-zoom + 0.1)); return accept; }
+            if (e.text == Key.LeftArrow || e.text == Key.DownArrow) { Settings.zoom-photo(max(1, Settings.photo-zoom - 0.1)); return accept; }
+            reject
+        }
+        area := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: pointer;
+            function set() { Settings.zoom-photo(1 + 3 * clamp((self.mouse-x - 8px) / (self.width - 16px), 0, 1)); }
+            pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { keys.focus(); self.set(); } }
+            moved => { if (self.pressed) { self.set(); } }
+        }
+    }
+}
+
+export component CropDialog inherits Rectangle {
+    background: #0808078c;
+    TouchArea { clicked => { Settings.cancel-photo(); } }
+    Panel {
+        width: min(440px, parent.width - 30px);
+        height: lines.preferred-height;
+        border-radius: 20px;
+        border-color: Theme.line;
+        TouchArea { }
+        lines := VerticalLayout {
+            padding: 21.25px;
+            Rectangle {
+                height: 34px;
+                Title { x: 0; y: 4.5px; width: parent.width - 40px; text: Settings.logo ? S.set_teamLogoCropTitle : S.set_avatarCropTitle; }
+                IconBtn { x: parent.width - 34px; icon: @image-url("../../assets/icons/close.svg"); hint: S.common_close; clicked => { Settings.cancel-photo(); } }
+            }
+            Rectangle { height: 15.75px; }
+            Rectangle {
+                height: 280px;
+                Image { width: 280px; height: 280px; source: Settings.photo-view; }
+                drag := TouchArea {
+                    width: 280px;
+                    height: 280px;
+                    mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+                    pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { Settings.grab-photo(); } }
+                    moved => { if (self.pressed) { Settings.drag-photo((self.mouse-x - self.pressed-x) / 1px, (self.mouse-y - self.pressed-y) / 1px); } }
+                }
+            }
+            Rectangle { height: 13.5px; }
+            HorizontalLayout {
+                spacing: 13.25px;
+                T { text: S.set_avatarZoom; color: Theme.text-2; font-size: 12px; lh: 20px; overflow: clip; }
+                Zoom { horizontal-stretch: 1; enabled: !Settings.busy; init => { self.focus(); } }
+            }
+            Rectangle { height: 13.5px; }
+            if Settings.error != "": VerticalLayout { padding-bottom: 13.5px; Status { } }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 7.5px;
+                Btn { pad: 13px; enabled: !Settings.busy; text: S.common_cancel; clicked => { Settings.cancel-photo(); } }
+                Btn { pad: 13px; primary: true; enabled: !Settings.busy; text: Settings.busy ? S.common_saving : Settings.logo ? S.set_teamLogoSave : S.set_avatarSave; clicked => { Settings.save-photo(); } }
+            }
+        }
+    }
+}

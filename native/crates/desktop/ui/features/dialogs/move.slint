@@ -1,0 +1,43 @@
+import { IconBtn, Btn } from "../../components/button.slint";
+import { Panel } from "../../components/panel.slint";
+import { Picker, PickList } from "../../components/picker.slint";
+import { T, Title } from "../../components/text.slint";
+import { Choice } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { S } from "strings.slint";
+
+export component MoveDialog inherits Rectangle {
+    in property <string> title;
+    in property <[Choice]> targets;
+    in-out property <int> target;
+    callback close;
+    callback move(string);
+    property <bool> open;
+    background: #0808078c;
+    TouchArea { clicked => { root.close(); } }
+    move-panel := Panel {
+        width: min(440px, parent.width - 30px);
+        height: move-body.preferred-height;
+        border-radius: 20px;
+        border-color: Theme.line;
+        TouchArea { clicked => { root.open = false; } }
+        move-body := VerticalLayout {
+            padding: 21.25px;
+            Rectangle { height: 34px; Title { x: 0; y: 4.5px; width: parent.width - 40px; text: root.title; } IconBtn { x: parent.width - 34px; icon: @image-url("../../assets/icons/close.svg"); hint: S.common_close; clicked => { root.close(); } } }
+            Rectangle { height: 15.75px; }
+            T { text: S.item_moveTo; color: Theme.text-2; font-size: 12px; lh: 17.4px; }
+            Rectangle { height: 5.25px; }
+            Picker { text: root.targets[root.target].name; open <=> root.open; }
+            Rectangle { height: 11.25px; }
+            Text { text: S.item_moveHint; color: Theme.text-2; font-size: 12.75px; wrap: word-wrap; line-height-factor: 1.2; }
+            Rectangle { height: 13.5px; }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 7.5px;
+                Btn { pad: 13px; text: S.common_cancel; clicked => { root.close(); } }
+                Btn { pad: 13px; text: S.item_move; primary: true; clicked => { root.move(root.targets[root.target].id); } }
+            }
+        }
+    }
+    if root.open: PickList { x: move-panel.x + 21.25px; y: move-panel.y + 135.65px; width: move-panel.width - 42.5px; options: root.targets; current: root.target; picked(n) => { root.target = n; root.open = false; } }
+}

@@ -1,0 +1,38 @@
+export struct PlanCard { name: string, price: string, bill: string, members: string, totp: string, log: string, on: bool, mine: bool }
+export struct OrderLine { name: string, sum: string, good: bool }
+
+export global Billing {
+    in property <string> plan;
+    in property <string> plan-label;
+    in property <bool> ready;
+    in property <bool> busy;
+    in property <bool> live;
+    in property <string> current;
+    in property <string> current-note;
+    in property <bool> current-warn;
+    in property <bool> ending;
+    in property <PlanCard> first;
+    in property <PlanCard> second;
+    in property <bool> yearly: true;
+    in property <string> saving;
+    in property <bool> with-seats;
+    in property <int> seats;
+    in-out property <string> seats-text;
+    in property <string> seats-hint;
+    in property <[OrderLine]> lines;
+    in property <string> total;
+    in property <string> note;
+    in property <bool> no-stack;
+    in property <bool> same;
+    in property <string> secure;
+    in property <string> fine;
+    callback pricing;
+    callback pick-plan(int);
+    callback pick-period(int);
+    callback step(int);
+    callback seats-edited;
+    callback apply;
+    callback cancel;
+    callback resume;
+    callback portal;
+}

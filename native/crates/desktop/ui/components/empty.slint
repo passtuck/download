@@ -1,0 +1,26 @@
+import { Theme } from "../theme/theme.slint";
+import { Btn } from "button.slint";
+import { Glyph } from "glyph.slint";
+import { Title } from "text.slint";
+
+export component Empty inherits Rectangle {
+    in property <image> icon;
+    in property <string> title;
+    in property <string> text;
+    in property <string> action;
+    in property <image> action-icon;
+    in property <bool> primary;
+    in property <length> pad: 16.75px;
+    callback clicked;
+    VerticalLayout {
+        alignment: center;
+        HorizontalLayout { alignment: center; Glyph { size: 30px; source: root.icon; } }
+        Rectangle { height: 12.75px; }
+        HorizontalLayout { alignment: center; Title { text: root.title; } }
+        if root.text != "": VerticalLayout {
+            padding-top: 9px;
+            HorizontalLayout { alignment: center; Text { width: min(320px, self.preferred-width); text: root.text; wrap: word-wrap; horizontal-alignment: center; color: Theme.text-2; font-size: 13.125px; line-height-factor: 1.2; } }
+        }
+        if root.action != "": VerticalLayout { padding-top: 16px; HorizontalLayout { alignment: center; Btn { pad: root.pad; primary: root.primary; has-icon: root.primary; icon: root.action-icon; text: root.action; clicked => { root.clicked(); } } } }
+    }
+}

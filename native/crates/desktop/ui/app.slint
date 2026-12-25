@@ -1,0 +1,560 @@
+import { Empty } from "components/empty.slint";
+import { Indent } from "components/callout.slint";
+import { GatePage } from "features/gate/gate.slint";
+import { Toast } from "components/toast.slint";
+import { Login } from "features/auth/login.slint";
+import { ConfirmDialog } from "features/dialogs/confirm.slint";
+import { FolderDialog } from "features/dialogs/folder.slint";
+import { MoveDialog } from "features/dialogs/move.slint";
+import { Editor } from "features/editor/editor.slint";
+import { DetailCol } from "features/items/detail.slint";
+import { ListCol } from "features/items/list.slint";
+import { TeamMenu, AccountMenu } from "features/sidebar/menus.slint";
+import { SettingsPage } from "features/settings/settings.slint";
+import { KeyDialog } from "features/settings/key.slint";
+import { Pictures } from "components/tile.slint";
+import { CropDialog } from "features/settings/crop.slint";
+import { UnlockDialog } from "features/settings/unlock.slint";
+import { Settings } from "features/settings/state.slint";
+import { Tour, DemoRow, DemoPerson, Spot } from "features/tour/state.slint";
+import { TourLayer } from "features/tour/tour.slint";
+import { Sidebar } from "features/sidebar/sidebar.slint";
+import { Report } from "features/report/state.slint";
+import { LeaverDialog } from "features/team/leaver.slint";
+import { TeamPage } from "features/team/team.slint";
+import { LeaverRow, MemberRow, PermRow, PersonRow, RoleRow, Team } from "features/team/state.slint";
+import { AccessDialog } from "features/access/access.slint";
+import { BadgeRow, GrantRow, Sharing } from "features/access/state.slint";
+import { LogPage } from "features/log/log.slint";
+import { Log, LogKind, LogRow } from "features/log/state.slint";
+import { MiniBar } from "features/mini/bar.slint";
+import { MiniList, MiniPlace } from "features/mini/list.slint";
+import { MiniMenus } from "features/mini/menus.slint";
+import { Mini } from "features/mini/state.slint";
+import { IconBtn } from "components/button.slint";
+import { Billing, OrderLine, PlanCard } from "features/billing/state.slint";
+import { RequestsDialog } from "features/requests/requests.slint";
+import { ReceivedRow, RequestRow, Requests } from "features/requests/state.slint";
+import { PromoDialog } from "features/promo/promo.slint";
+import { Promo } from "features/promo/state.slint";
+import { Accounts, Recover } from "features/auth/state.slint";
+import { OfflineBar } from "features/offline/bar.slint";
+import { Offline } from "features/offline/state.slint";
+import { UpdateDialog } from "features/updates/dialog.slint";
+import { Updates } from "features/updates/state.slint";
+import { Tags } from "features/editor/hints.slint";
+import { Ghost } from "features/moves/ghost.slint";
+import { PickedCol } from "features/moves/picked.slint";
+import { Drag, Pick } from "features/moves/state.slint";
+import { TrashCol } from "features/trash/trash.slint";
+import { ApprovalCol } from "features/approvals/approvals.slint";
+import { Approvals, ChangeView, DiffRow } from "features/approvals/state.slint";
+import { TreeRow, ItemRow, FieldRow, NavRow, Detail, Notice, Ask, Form, Choice, TypeRow, EditRow, PasskeyRow, Gen, CardView, DraftView, FolderView, TrashView } from "models.slint";
+import { S } from "strings.slint";
+import { Theme } from "theme/theme.slint";
+import { TitleBar } from "window/title-bar.slint";
+import { Tray } from "window/tray.slint";
+import "assets/fonts/Inter-400.ttf";
+import "assets/fonts/Inter-500.ttf";
+import "assets/fonts/Inter-600.ttf";
+import "assets/fonts/Inter-700.ttf";
+import "assets/fonts/JetBrainsMono-400.ttf";
+import "assets/fonts/JetBrainsMono-500.ttf";
+import "assets/fonts/Nunito-800.ttf";
+import "assets/fonts/Nunito-900.ttf";
+
+export { Updates, Offline, Tour, DemoRow, DemoPerson, Spot, Accounts, Recover, Tags, Promo, Drag, Pick, Approvals, ChangeView, DiffRow, BadgeRow, Billing, OrderLine, PlanCard, GrantRow, Log, LogKind, LogRow, Mini, ReceivedRow, RequestRow, Requests, Sharing, Indent, LeaverRow, MemberRow, PermRow, PersonRow, Pictures, Report, RoleRow, S, Settings, Team, Theme, Tray }
+export * from "models.slint";
+
+export component App inherits Window {
+    title: "Passtuck";
+    icon: @image-url("assets/images/app.png");
+    in property <bool> compact;
+    preferred-width: root.compact ? 680px : 1100px;
+    preferred-height: root.compact ? 500px : 720px;
+    min-width: root.compact ? 680px : 760px;
+    min-height: root.compact ? 500px : 540px;
+    no-frame: true;
+    resize-border-width: root.compact ? 0px : 5px;
+    background: transparent;
+    default-font-family: "Inter";
+    default-font-size: 15px;
+
+    in-out property <string> email;
+    in-out property <string> master;
+    in-out property <string> secret-key;
+    in-out property <string> code;
+    in-out property <string> filter;
+    in-out property <string> find;
+    in property <string> known;
+    in property <string> known-letter;
+    in property <string> photo;
+    in property <color> known-tile;
+    in property <color> known-ink;
+    in property <string> quick;
+    in property <bool> opening;
+    callback quick-unlock;
+    callback quick-edited;
+    in property <string> step;
+    in property <string> off-text;
+    in property <string> busy;
+    in property <string> login-error;
+    in property <string> locale: "en";
+    in property <bool> signed-in;
+    in property <[TreeRow]> tree;
+    in property <[NavRow]> nav;
+    in property <[Choice]> teams;
+    in property <Choice> team;
+    in property <string> account;
+    in property <string> section: "home";
+    in property <string> gate;
+    in property <string> gate-text;
+    callback retry-gate;
+    in property <FolderView> folder;
+    in property <[ItemRow]> items;
+    in property <bool> loading;
+    in property <string> item;
+    in property <Detail> detail;
+    in property <[Notice]> notices;
+    in property <[FieldRow]> fields;
+    in property <[string]> tags;
+    in property <CardView> card;
+    in property <string> error;
+    in property <string> toast;
+    in-out property <Ask> ask;
+    in-out property <Form> form;
+    in-out property <string> form-name;
+    in property <[Choice]> form-groups;
+    in-out property <int> form-group;
+    in property <TrashView> trashed;
+    in-out property <string> menu;
+    in property <string> soon-title;
+    in property <string> soon-text;
+    in property <string> soon-action;
+    in-out property <bool> reading;
+    in property <DraftView> draft;
+    in property <[TypeRow]> types;
+    in property <[EditRow]> edit-rows;
+    in property <[PasskeyRow]> passkeys;
+    in property <[string]> edit-tags;
+    in property <CardView> edit-card;
+    in property <Gen> gen;
+    in-out property <string> edit-name;
+    in-out property <string> edit-notes;
+    in-out property <string> edit-tag;
+    in-out property <bool> moving;
+    in property <[Choice]> targets;
+    in-out property <int> target;
+    in property <string> move-title;
+    property <int> list-version;
+    property <bool> placing: root.compact && root.draft.active && root.draft.is-new && Mini.placing;
+
+    callback sign-in;
+    callback step-back;
+    callback browse(string);
+    callback set-locale(string);
+    callback lock;
+    callback toggle(string);
+    callback open-row(TreeRow);
+    callback go(string);
+    callback open-item(string);
+    callback filter-edited;
+    callback find-edited;
+    callback find-cancelled;
+    callback copy-field(string);
+    callback toggle-field(string);
+    callback show-notes;
+    callback open-site;
+    callback favorite;
+    callback remove-item;
+    callback edit-item;
+    callback add-item;
+    callback new-team;
+    callback open-folder;
+    callback checked;
+    callback cancel-pending;
+    callback pick-tag(string);
+    callback pick-team(string);
+    callback answered;
+    callback submit-form;
+    callback act(string, TreeRow);
+    callback remove-folder;
+    callback restore;
+    callback purge;
+    callback soon;
+    callback cancel-edit;
+    callback save;
+    callback pick-type(string);
+    callback name-edited;
+    callback edited(int);
+    callback toggle-edit(int);
+    callback generate(int);
+    callback gen-changed(Gen);
+    callback gen-use(int);
+    callback add-tag;
+    callback tag-edited;
+    callback drop-tag(int);
+    callback drop-passkey(string);
+    callback move-item;
+    callback move-to(string);
+    callback drag;
+    callback minimize;
+    callback maximize;
+    callback quit;
+
+    public function reset-list() { root.list-version += 1; }
+    property <length> side: root.compact ? 0px : root.width <= 900px ? 220px : clamp(root.width * 0.17, 232px, 300px);
+    out property <bool> narrow: root.single;
+    property <bool> single: !root.compact && root.width <= 1000px;
+    out property <length> corner: 22px;
+    out property <bool> square: root.maximized || root.full-screen;
+    changed square => { root.shaped(); }
+    changed width => { root.shaped(); }
+    changed height => { root.shaped(); }
+    callback shaped;
+    property <bool> plain: !root.moving && Mini.menu == "";
+    changed signed-in => { if (root.signed-in && !root.compact) { rest.focus(); } }
+    changed plain => { if (root.signed-in) { rest.focus(); } }
+
+    Rectangle { background: Theme.chrome; }
+
+    FocusScope {
+        capture-key-pressed(e) => {
+            if (Updates.prompt != "") {
+                if (e.text == Key.Escape) { rest.focus(); Updates.prompt = ""; return accept; }
+                return reject;
+            }
+            if (Tour.shown) {
+                if (e.text == Key.Escape) { Tour.finish(); } else if (e.text == Key.LeftArrow) { Tour.back(); } else if (e.text == Key.RightArrow || (e.text == Key.Return && !Tour.warn && !e.repeat)) { if (!Tour.typed && e.text == Key.RightArrow) { Tour.hurry(); } else if (Tour.last) { Tour.finish(); } else { Tour.next(); } }
+                return accept;
+            }
+            if (e.text == Key.Escape && Tags.hints.length > 0) { Tags.hints = []; return accept; }
+            if (e.text == Key.Escape && Drag.on) { Drag.cancel(); return accept; }
+            if (root.signed-in && !root.compact && e.modifiers.control && (e.text == "k" || e.text == "л")) { sidebar.focus-search(); return accept; }
+            if (e.text == Key.Escape && Settings.cropping) { Settings.cancel-photo(); return accept; }
+            if (e.text == Key.Escape && Settings.asking >= 0) { Settings.cancel-method(); return accept; }
+            if (e.text == Key.Escape && Settings.step > 0) { if (!Settings.busy) { Settings.cancel(); } return accept; }
+            if (e.text == Key.Escape && (Sharing.menu != "" || Requests.menu != "" || Log.menu != "")) { Sharing.menu = ""; Requests.menu = ""; Log.menu = ""; return accept; }
+            if (e.text == Key.Escape && (Sharing.shown || Requests.shown) && !root.ask.shown) { Sharing.close(); Requests.close(); return accept; }
+            if (e.text == Key.Escape && Promo.shown && !root.ask.shown) { Promo.shown = false; return accept; }
+            if (e.text == Key.Escape && Team.leaving && !root.ask.shown) { Team.close-leaver(); return accept; }
+            if (e.text == Key.Escape && (root.menu != "" || root.ask.shown || root.moving || root.form.shown)) { root.menu = ""; root.form.shown = false; root.ask.shown = false; root.moving = false; return accept; }
+            if (e.text == Key.Escape && root.compact) {
+                if (Mini.menu != "") { Mini.menu = ""; } else if (Mini.query != "") { Mini.query = ""; Mini.searched(); } else { root.quit(); }
+                return accept;
+            }
+            reject
+        }
+        key-pressed(e) => {
+            if (!root.signed-in || root.compact || root.section != "list" || root.folder.collection || root.draft.active || root.ask.shown || root.form.shown || root.moving || root.menu != "" || Sharing.shown || Requests.shown || Promo.shown || Settings.cropping || Settings.asking >= 0 || Settings.step > 0) { return reject; }
+            if (e.modifiers.control && !e.modifiers.alt && !e.modifiers.shift && (e.text == "a" || e.text == "ф") && root.items.length > 0) { Pick.all(); return accept; }
+            if (e.text == Key.Escape && Pick.count > 1) { Pick.clear(); return accept; }
+            reject
+        }
+        rest := FocusScope { width: 0; height: 0; }
+        TitleBar {
+            visible: !root.compact;
+            y: 0;
+            drag => { root.drag(); }
+            minimize => { root.minimize(); }
+            maximize => { root.maximize(); }
+            quit => { root.quit(); }
+        }
+        body := Rectangle {
+            y: root.compact ? 0px : 40px;
+            height: root.height - self.y;
+            if !root.signed-in: Login {
+                email <=> root.email;
+                master <=> root.master;
+                secret-key <=> root.secret-key;
+                code <=> root.code;
+                known: root.known;
+                known-letter: root.known-letter;
+                known-tile: root.known-tile;
+                known-ink: root.known-ink;
+                quick: root.quick;
+                opening: root.opening;
+                step: root.step;
+                off-text: root.off-text;
+                busy: root.busy;
+                error: root.login-error;
+                locale: root.locale;
+                sign-in => { root.sign-in(); }
+                quick-unlock => { root.quick-unlock(); }
+                quick-edited => { root.quick-edited(); }
+                step-back => { root.step-back(); }
+                browse(p) => { root.browse(p); }
+                set-locale(l) => { root.set-locale(l); }
+            }
+            sidebar := Sidebar {
+                visible: root.signed-in && !root.compact;
+                x: 0;
+                width: root.compact ? 220px : root.side;
+                tree: root.tree;
+                nav: root.nav;
+                section: root.section == "offline" ? Offline.away : root.section;
+                team: root.team;
+                account: root.account;
+                account-letter: root.known-letter;
+                photo: root.photo;
+                query <=> root.find;
+                menu: root.menu;
+                edited => { root.find-edited(); }
+                cancelled => { root.find-cancelled(); }
+                toggle(id) => { root.toggle(id); }
+                open(r) => { rest.focus(); root.open-row(r); }
+                go(s) => { root.go(s); }
+                lock => { root.lock(); }
+                toggle-menu(m) => { root.menu = root.menu == m ? "" : m; }
+                act(what, r) => { root.act(what, r); }
+            }
+            if root.signed-in: Rectangle {
+                x: root.side;
+                y: root.compact ? 57px : 0px;
+                width: root.compact ? root.width : root.width - root.side - 8px;
+                height: root.compact ? parent.height - 57px : parent.height - 8px;
+                background: Theme.panel;
+                border-radius: root.compact ? 0px : 20px;
+                clip: true;
+                border-width: root.compact ? 0px : 1px;
+                border-color: Theme.line;
+                bar := OfflineBar { visible: Offline.on; x: 12.25px; y: 12.25px; width: parent.width - 24.5px; }
+                Rectangle {
+                    y: Offline.on ? bar.height + 11.25px : 0px;
+                    height: parent.height - self.y;
+                    if root.section == "offline": Empty { icon: @image-url("assets/icons/offline.svg"); title: S.offline_sectionTitle; text: S.offline_sectionText; action: S.common_back; pad: 13px; clicked => { Offline.leave(); } }
+                    if root.section == "home": Empty { icon: @image-url("assets/icons/folder.svg"); title: S.ws_pickTitle; text: S.ws_pickText; }
+                    if root.section == "settings": SettingsPage {
+                        x: 1px;
+                        y: 1px;
+                        width: parent.width - 2px;
+                        height: parent.height - 2px;
+                        account: root.account;
+                        letter: root.known-letter;
+                        photo: root.photo;
+                        team: root.team.name;
+                        locale: root.locale;
+                        soon-title: root.soon-title;
+                        soon-text: root.soon-text;
+                        soon-action: root.soon-action;
+                        set-locale(l) => { root.set-locale(l); }
+                        browse => { root.browse("/"); }
+                    }
+                    if root.section == "gate": GatePage {
+                        x: 1px;
+                        y: 1px;
+                        width: parent.width - 2px;
+                        height: parent.height - 2px;
+                        kind: root.gate;
+                        text: root.gate-text;
+                        retry => { root.retry-gate(); }
+                    }
+                    if root.section == "log": LogPage { x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px; }
+                    if root.section == "team": TeamPage {
+                        x: 1px;
+                        y: 1px;
+                        width: parent.width - 2px;
+                        height: parent.height - 2px;
+                        team: root.team;
+                    }
+                    if root.section == "soon": Empty { icon: @image-url("assets/icons/monitor.svg"); title: root.soon-title; text: root.soon-text; action: root.soon-action; clicked => { root.browse("/"); } }
+                    if root.section == "list" || root.section == "trash" || root.section == "approvals" || root.section == "report": Rectangle {
+                        x: 1px;
+                        y: 1px;
+                        width: parent.width - 2px;
+                        height: parent.height - 2px;
+                        property <length> list-w: root.compact ? 250px : root.single ? self.width : clamp(self.width * 0.36, 260px, 600px);
+                        if root.compact: MiniList {
+                            x: 0;
+                            width: parent.list-w;
+                            items: root.items;
+                            current: root.item;
+                            loading: root.loading;
+                            version: root.list-version;
+                            open(id) => { root.open-item(id); }
+                        }
+                        if root.placing: MiniPlace { x: parent.list-w; y: 0; width: parent.width - parent.list-w; height: 74px; }
+                        if !root.compact && (!root.single || (!root.reading && !root.draft.active && Pick.count < 2)): ListCol {
+                            x: 0;
+                            width: parent.list-w;
+                            folder: root.folder;
+                            items: root.items;
+                            current: root.item;
+                            loading: root.loading;
+                            query <=> root.filter;
+                            version: root.list-version;
+                            edited => { root.filter-edited(); }
+                            open(id) => { root.reading = true; root.open-item(id); }
+                            touched => { rest.focus(); }
+                            add => { root.add-item(); }
+                            remove-folder => { root.remove-folder(); }
+                        }
+                        if Pick.count > 1 && !root.draft.active && !root.compact: PickedCol {
+                            x: root.single ? 0px : parent.list-w;
+                            width: root.single ? parent.width : parent.width - parent.list-w;
+                        }
+                        if (!root.single || root.reading) && root.item != "" && !root.draft.active && Pick.count < 2 && root.folder.id != "trash" && root.folder.id != "approvals": DetailCol {
+                            x: root.single ? 0px : parent.list-w;
+                            width: root.single ? parent.width : parent.width - parent.list-w;
+                            back: root.single;
+                            detail: root.detail;
+                            notices: root.notices;
+                            fields: root.fields;
+                            tags: root.tags;
+                            card: root.card;
+                            error: root.error;
+                            go-back => { root.reading = false; }
+                            copy(k) => { root.copy-field(k); }
+                            toggle(k) => { root.toggle-field(k); }
+                            notes => { root.show-notes(); }
+                            site => { root.open-site(); }
+                            favorite => { root.favorite(); }
+                            remove => { root.remove-item(); }
+                            edit => { root.edit-item(); }
+                            move => { root.move-item(); }
+                            open-folder => { root.open-folder(); }
+                            checked => { root.checked(); }
+                            withdraw => { root.cancel-pending(); }
+                            tag(t) => { root.pick-tag(t); }
+                        }
+                        if (!root.single || root.reading) && root.item != "" && root.folder.id == "trash": TrashCol {
+                            x: root.single ? 0px : parent.list-w;
+                            width: root.single ? parent.width : parent.width - parent.list-w;
+                            back: root.single;
+                            entry: root.trashed;
+                            error: root.error;
+                            go-back => { root.reading = false; }
+                            restore => { root.restore(); }
+                            purge => { root.purge(); }
+                        }
+                        if (!root.single || root.reading) && root.item != "" && root.folder.id == "approvals": ApprovalCol {
+                            x: root.single ? 0px : parent.list-w;
+                            width: root.single ? parent.width : parent.width - parent.list-w;
+                            back: root.single;
+                            error: root.error;
+                            go-back => { root.reading = false; }
+                        }
+                        if root.draft.active: Editor {
+                            x: root.single ? 0px : parent.list-w;
+                            y: root.placing ? 74px : 0px;
+                            height: parent.height - self.y;
+                            width: root.single ? parent.width : parent.width - parent.list-w;
+                            back: root.single;
+                            draft: root.draft;
+                            types: root.types;
+                            rows: root.edit-rows;
+                            passkeys: root.passkeys;
+                            tags: root.edit-tags;
+                            card: root.edit-card;
+                            gen: root.gen;
+                            name <=> root.edit-name;
+                            notes <=> root.edit-notes;
+                            tag <=> root.edit-tag;
+                            cancel => { root.cancel-edit(); }
+                            save => { root.save(); }
+                            pick-type(t) => { root.pick-type(t); }
+                            name-edited => { root.name-edited(); }
+                            edited(n) => { root.edited(n); }
+                            toggle(n) => { root.toggle-edit(n); }
+                            generate(n) => { root.generate(n); }
+                            gen-changed(g) => { root.gen-changed(g); }
+                            gen-use(n) => { root.gen-use(n); }
+                            add-tag => { root.add-tag(); }
+                            tag-edited => { root.tag-edited(); }
+                            drop-tag(n) => { root.drop-tag(n); }
+                            drop-passkey(p) => { root.drop-passkey(p); }
+                        }
+                        if !root.single && root.item == "" && !root.loading && !root.draft.active && Pick.count < 2: Empty {
+                            x: parent.list-w;
+                            width: parent.width - parent.list-w;
+                            icon: root.folder.id == "approvals" ? @image-url("assets/icons/check.svg") : root.folder.id == "trash" ? @image-url("assets/icons/trash.svg") : root.folder.group-view ? @image-url("assets/icons/group.svg") : root.folder.collection ? (root.folder.id == "report" ? @image-url("assets/icons/shield.svg") : root.folder.id == "favorites" ? @image-url("assets/icons/star.svg") : @image-url("assets/icons/search.svg")) : @image-url("assets/icons/key.svg");
+                            title: root.compact ? S.mini_select : root.folder.id == "trash" && root.items.length > 0 ? S.trash_pick : root.folder.collection ? root.folder.empty-title : root.items.length > 0 || root.filter != "" ? S.project_pickItem : S.project_firstItem;
+                            property <bool> fresh: !root.folder.collection && root.folder.can-create && root.items.length == 0 && root.filter == "";
+                            text: root.compact ? "" : self.fresh ? S.project_firstItemText : root.folder.empty-text;
+                            action: self.fresh ? S.project_requestShort : "";
+                            primary: true;
+                            action-icon: @image-url("assets/icons/send.svg");
+                            clicked => { Requests.open(); }
+                        }
+                    }
+                }
+            }
+            if root.menu != "": TouchArea { clicked => { root.menu = ""; } }
+            if root.menu == "team": TeamMenu {
+                x: 9px;
+                width: root.side - 18px;
+                y: body.height - sidebar.footer - 13px - self.height;
+                teams: root.teams;
+                close => { root.menu = ""; }
+                pick(id) => { root.pick-team(id); }
+                create => { root.menu = ""; root.new-team(); }
+            }
+            if root.menu == "account": AccountMenu {
+                x: 9px;
+                y: body.height - (Billing.plan == "" ? 49px : 57px) - self.height;
+                account: root.account;
+                letter: root.known-letter;
+                photo: root.photo;
+                close => { root.menu = ""; }
+                add => { Accounts.add(); }
+                sign-up => { root.browse("/signup"); }
+            }
+            if root.compact && root.signed-in: MiniBar { y: 0; limited: root.section == "gate"; }
+            if root.compact && Mini.menu != "": MiniMenus {
+                account: root.account;
+                teams: root.teams;
+                web => { root.browse("/"); }
+                lock => { root.lock(); }
+                pick-team(id) => { root.pick-team(id); }
+            }
+            if root.compact && !root.signed-in: IconBtn { x: root.width - 44px; y: 12px; size: 32px; tint: Theme.text-2; icon: @image-url("assets/icons/expand.svg"); hint: S.mini_expand; clicked => { Mini.expand(); } }
+            if Drag.on: Ghost { }
+            if root.moving: MoveDialog {
+                title: root.move-title;
+                targets: root.targets;
+                target <=> root.target;
+                close => { root.moving = false; }
+                move(id) => { root.moving = false; root.move-to(id); }
+            }
+            if root.form.shown: FolderDialog {
+                form: root.form;
+                groups: root.form-groups;
+                group <=> root.form-group;
+                name <=> root.form-name;
+                close => { root.form.shown = false; }
+                submit => { root.submit-form(); }
+            }
+            if Sharing.shown: AccessDialog { }
+            if Requests.shown: RequestsDialog { }
+            if Team.leaving: LeaverDialog { }
+            if Settings.cropping: CropDialog { }
+            if Settings.asking >= 0: UnlockDialog { }
+            if Settings.step > 0: KeyDialog { }
+            if Promo.shown: PromoDialog { }
+            if root.ask.shown: ConfirmDialog {
+                ask: root.ask;
+                close => { root.ask.shown = false; }
+                confirm => { root.ask.shown = false; root.answered(); }
+            }
+        }
+        if Tour.shown && root.signed-in && !root.compact: TourLayer {
+            side: root.side;
+            footer: sidebar.footer;
+            promo: sidebar.promo-height;
+            plan: sidebar.plan-height;
+            rows: root.nav.length;
+            tree-top: sidebar.tree-top;
+            single: root.single;
+            property <bool> turn: Tour.flip;
+            init => { rest.focus(); }
+            changed turn => { rest.focus(); }
+        }
+        if Updates.prompt != "": UpdateDialog { y: body.y; height: body.height; closed => { rest.focus(); } }
+        if root.toast != "": Toast {
+            y: root.height - 22.5px - self.height;
+            width: min(root.width - 30px, self.wanted);
+            message: root.toast;
+        }
+    }
+    if !root.square: Rectangle { border-radius: root.corner; border-width: 1px; border-color: Theme.line-strong; }
+}

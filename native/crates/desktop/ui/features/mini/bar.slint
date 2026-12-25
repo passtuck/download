@@ -1,0 +1,53 @@
+import { IconBtn } from "../../components/button.slint";
+import { Search } from "../../components/field.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { Picker } from "../../components/picker.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Mini } from "state.slint";
+import { S } from "strings.slint";
+
+export component MiniBar inherits Rectangle {
+    in property <bool> limited;
+    height: 57px;
+    background: Theme.panel;
+    Rectangle { y: root.height - 1px; height: 1px; background: Theme.line; }
+    IconBtn { x: 12px; y: 12px; size: 32px; tint: Theme.text-2; active: Mini.menu == "main"; icon: @image-url("../../assets/icons/list.svg"); hint: S.mini_menu; clicked => { Mini.menu = Mini.menu == "main" ? "" : "main"; } }
+    if !root.limited: Picker {
+        x: 52px;
+        y: 10px;
+        width: 160px;
+        height: 36px;
+        text: Mini.folders[Mini.folder].name;
+        open: Mini.menu == "folder";
+        toggled => { Mini.menu = Mini.menu == "folder" ? "" : "folder"; }
+    }
+    if !root.limited: search := Search {
+        property <int> focused: Mini.focus;
+        x: 220px;
+        y: 10px;
+        width: root.width - 220px - 96px;
+        height: 36px;
+        icon-size: 16px;
+        text-x: 34px;
+        placeholder: S.mini_search;
+        text <=> Mini.query;
+        edited => { Mini.searched(); }
+        init => { self.focus(); }
+        changed focused => { self.focus(); }
+    }
+    IconBtn { x: root.width - 88px; y: 12px; size: 32px; tint: Theme.text-2; icon: @image-url("../../assets/icons/expand.svg"); hint: S.mini_expand; clicked => { Mini.expand(); } }
+    if !root.limited: Rectangle {
+        x: root.width - 48px;
+        y: 10px;
+        width: 36px;
+        height: 36px;
+        border-radius: 18px;
+        opacity: Mini.can-create ? 1 : 0.5;
+        background: plus.has-hover && Mini.can-create ? @radial-gradient(circle, #5c3efc 0%, #3f2baf 100%) : Theme.accent;
+        accessible-role: button;
+        accessible-label: S.mini_create;
+        accessible-action-default => { plus.clicked(); }
+        Glyph { size: 18px; source: @image-url("../../assets/icons/plus.svg"); colorize: white; }
+        plus := TouchArea { enabled: Mini.can-create; mouse-cursor: pointer; clicked => { Mini.menu = Mini.menu == "create" ? "" : "create"; } }
+    }
+}

@@ -1,0 +1,123 @@
+import { Btn, IconBtn } from "../../components/button.slint";
+import { Field } from "../../components/field.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { T } from "../../components/text.slint";
+import { SessionRow } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Access, Recovery } from "access.slint";
+import { Unlock } from "unlock.slint";
+import { Heading, Sub, Label, Note, Status, Tab, Strength } from "parts.slint";
+import { Settings } from "state.slint";
+import { S } from "strings.slint";
+
+component Tabs inherits Rectangle {
+    property <length> texts: a.preferred-width + b.preferred-width + c.preferred-width + d.preferred-width + e.preferred-width;
+    property <length> room: root.width - 16px;
+    property <int> fit: root.texts + 248.75px <= root.room ? 0 : root.texts + 132.5px <= root.room ? 1 : root.texts + 30px <= root.room ? 2 : 3;
+    height: 44px;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.field;
+    a := T { visible: false; text: S.sec_tabPassword; }
+    b := T { visible: false; text: S.sec_tabUnlock; }
+    c := T { visible: false; text: S.sec_tabLogin; }
+    d := T { visible: false; text: S.sec_tabRecovery; }
+    e := T { visible: false; text: S.sec_tabSessions; }
+    HorizontalLayout {
+        padding: 4px;
+        spacing: 2px;
+        for t in [
+            { id: "password", text: S.sec_tabPassword, icon: @image-url("../../assets/icons/key.svg") },
+            { id: "unlock", text: S.sec_tabUnlock, icon: @image-url("../../assets/icons/lock.svg") },
+            { id: "login", text: S.sec_tabLogin, icon: @image-url("../../assets/icons/shield.svg") },
+            { id: "recovery", text: S.sec_tabRecovery, icon: @image-url("../../assets/icons/help.svg") },
+            { id: "sessions", text: S.sec_tabSessions, icon: @image-url("../../assets/icons/monitor.svg") },
+        ]: Tab { fit: root.fit; icon: t.icon; text: t.text; current: Settings.tab == t.id; clicked => { Settings.open-tab(t.id); } }
+    }
+}
+
+component Password inherits VerticalLayout {
+    alignment: start;
+    Sub { text: S.set_changePassword; }
+    Rectangle { height: 15px; }
+    Label { text: S.set_pwCurrent; }
+    Rectangle { height: 6px; }
+    Field { height: 40px; password: true; eye: false; ink: Theme.text; label: S.set_pwCurrent; text <=> Settings.current; accepted => { Settings.change-password(); } }
+    Rectangle { height: 16.5px; }
+    Label { text: S.set_pwNew; }
+    Rectangle { height: 6px; }
+    Field { height: 40px; password: true; eye: false; ink: Theme.text; label: S.set_pwNew; text <=> Settings.next; edited => { Settings.password-edited(); } accepted => { Settings.change-password(); } }
+    if Settings.strength > 0: VerticalLayout { padding-top: 3px; Strength { } }
+    Rectangle { height: 16.5px; }
+    Label { text: S.set_pwRepeat; }
+    Rectangle { height: 6px; }
+    Field { height: 40px; password: true; eye: false; ink: Theme.text; label: S.set_pwRepeat; text <=> Settings.repeat; accepted => { Settings.change-password(); } }
+    Rectangle { height: 6px; }
+    Note { text: S.set_masterPasswordHint; }
+    Rectangle { height: 16.5px; }
+    if Settings.error != "" || Settings.message != "": VerticalLayout { padding-bottom: 16.5px; Status { } }
+    HorizontalLayout { alignment: start; Btn { pad: 13px; enabled: !Settings.busy; text: Settings.busy ? S.set_changing : S.set_changePassword; clicked => { Settings.change-password(); } } }
+}
+
+component Session inherits Rectangle {
+    in property <SessionRow> device;
+    property <bool> noting: Settings.noting == root.device.id;
+    min-height: body.min-height;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: root.device.current ? Theme.accent : Theme.line;
+    body := HorizontalLayout {
+        padding: 12.25px;
+        padding-left: 14.5px;
+        padding-right: 14.5px;
+        spacing: 11.25px;
+        VerticalLayout { alignment: center; Rectangle { width: 30px; height: 30px; border-radius: 10px; background: Theme.accent-soft; Glyph { size: 16px; source: root.device.icon; colorize: Theme.accent-text; } } }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2.25px;
+            HorizontalLayout {
+                spacing: 7.5px;
+                alignment: start;
+                Text { text: root.device.name; color: Theme.text; font-size: 15px; font-weight: 600; overflow: elide; min-width: 40px; }
+                if root.device.current: VerticalLayout { alignment: center; Rectangle { width: mark.preferred-width + 17px; height: 19px; border-radius: 9.5px; border-width: 1px; border-color: Theme.ok; mark := T { text: S.ses_current; color: Theme.ok; font-size: 10.8px; lh: 15.66px; overflow: clip; } } }
+                if root.device.label != "" && !root.noting: VerticalLayout { alignment: center; Rectangle { width: min(name.preferred-width, 220px) + 17px; height: 19px; border-radius: 9.5px; background: Theme.accent-soft; name := T { x: 8.5px; width: parent.width - 17px; text: root.device.label; color: Theme.accent-text; font-size: 10.8px; lh: 15.66px; } } }
+            }
+            if root.noting: HorizontalLayout {
+                padding-top: 4px;
+                padding-bottom: 4px;
+                spacing: 7.5px;
+                field := Field { height: 38px; horizontal-stretch: 1; ink: Theme.text; label: S.ses_note; placeholder: S.ses_notePh; text <=> Settings.note; accepted => { Settings.note-save(); } init => { self.focus(); } }
+                Btn { pad: 13px; primary: true; enabled: !Settings.busy; text: S.common_save; clicked => { Settings.note-save(); } }
+                Btn { pad: 13px; text: S.common_cancel; clicked => { Settings.note-cancel(); } }
+            }
+            Note { text: root.device.info; }
+        }
+        if !root.noting: VerticalLayout { alignment: center; IconBtn { glyph: 16px; icon: @image-url("../../assets/icons/tag.svg"); hint: S.ses_note; clicked => { Settings.note-start(root.device.id); } } }
+        if !root.device.current && !root.noting: VerticalLayout { alignment: center; Btn { pad: 13px; enabled: !Settings.busy; text: S.ses_revoke; clicked => { Settings.revoke(root.device.id); } } }
+    }
+}
+
+component Sessions inherits VerticalLayout {
+    alignment: start;
+    spacing: 15px;
+    Note { text: S.ses_hint; }
+    if Settings.sessions.length > 0: VerticalLayout { spacing: 7.5px; for s in Settings.sessions: Session { device: s; } }
+    if Settings.loading && Settings.sessions.length == 0: Note { text: S.common_loading; }
+    if Settings.sessions.length > 0: HorizontalLayout { alignment: start; Btn { pad: 13px; has-icon: true; glyph: 15px; icon: @image-url("../../assets/icons/logout.svg"); tint: Theme.danger; enabled: !Settings.busy; text: S.ses_revokeOthers; clicked => { Settings.revoke-others(); } } }
+    if Settings.error != "" || Settings.message != "": Status { }
+}
+
+export component Security inherits VerticalLayout {
+    alignment: start;
+    Heading { text: S.set_nav_security; }
+    Rectangle { height: 15px; }
+    Tabs { }
+    Rectangle { height: 18.75px; }
+    if Settings.tab == "password": Password { }
+    if Settings.tab == "sessions": Sessions { }
+    if Settings.tab == "unlock": Unlock { }
+    if Settings.tab == "login": Access { }
+    if Settings.tab == "recovery": Recovery { }
+}

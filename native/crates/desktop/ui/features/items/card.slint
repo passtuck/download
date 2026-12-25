@@ -1,0 +1,87 @@
+import { Glyph } from "../../components/glyph.slint";
+import { T } from "../../components/text.slint";
+import { Brand } from "../../components/tile.slint";
+import { CardView } from "../../models.slint";
+import { Theme, Cards } from "../../theme/theme.slint";
+import { S } from "strings.slint";
+
+export component QuickCopy inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <string> hint;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: root.label;
+    height: 58.36px;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: area.has-hover ? Theme.line-strong : Theme.line;
+    background: area.has-hover ? Theme.raise : Theme.panel;
+    Rectangle { x: 12.25px; width: 30px; height: 30px; border-radius: 10px; background: Theme.accent-soft; Glyph { size: 16px; source: root.icon; colorize: Theme.accent-text; } }
+    T { x: 52px; y: root.hint == "" ? 19.61px : 10.75px; width: root.width - 89px; text: root.label; font-size: 13.2px; font-weight: 600; lh: 19.14px; }
+    if root.hint != "": T { x: 52px; y: 30.64px; width: root.width - 89px; text: root.hint; font-size: 11.7px; font-weight: 400; lh: 16.96px; color: Theme.text-3; }
+    Glyph { x: root.width - 27.25px; size: 15px; source: @image-url("../../assets/icons/copy.svg"); }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component CardFace inherits Rectangle {
+    in property <CardView> card;
+    in property <bool> buttons;
+    callback copy(string);
+    callback toggle;
+    height: self.width / 1.586;
+    border-radius: 16px;
+    clip: true;
+    background: @linear-gradient(135deg, Cards.a(root.card.brand) 0%, Cards.b(root.card.brand) 100%);
+    Rectangle { x: 0; y: -0.9 * root.height; width: 2 * root.width; height: 1.8 * root.height; background: @radial-gradient(circle, Cards.c(root.card.brand).with-alpha(0.45) 0%, Cards.c(root.card.brand).with-alpha(0) 55%); }
+    Rectangle { x: root.width * 0.4 - 28px; y: root.height * -0.4; width: root.width * 0.7; height: self.width; border-radius: self.width / 2; border-width: 28px; border-color: #ffffff0f; }
+    Rectangle { background: @linear-gradient(115deg, #ffffff00 30%, #ffffff24 45%, #ffffff00 60%); }
+    T { x: 21px; y: 20.88px; width: root.width - 150px; text: root.card.bank; color: white; font-family: "Nunito"; font-size: 15px; font-weight: 800; letter-spacing: 0.15px; lh: 21.75px; }
+    Brand { x: root.width - 21px - self.width; y: 18.75px; h: 26px; brand: root.card.brand; }
+    Image { x: 21px; y: 83.11px; width: 42px; height: 32px; source: @image-url("../../assets/images/chip.svg"); }
+    Image { x: 72px; y: 88.11px; width: 22px; height: 22px; source: @image-url("../../assets/images/contactless.svg"); }
+    number := T { x: 21px; y: root.height - 84.86px; text: root.card.number; color: white; font-family: "Consolas"; font-size: 17.576px; font-weight: 400; letter-spacing: 1.406px; lh: 25.48px; overflow: clip; }
+    if root.buttons && root.card.has-number: Rectangle { x: 21px + number.width + 7.5px; y: root.height - 86.1px; width: 28px; height: 28px; border-radius: 10px; background: eye.has-hover ? #ffffff47 : #ffffff29; Glyph { size: 16px; source: root.card.revealed ? @image-url("../../assets/icons/eyeOff.svg") : @image-url("../../assets/icons/eye.svg"); colorize: white; } eye := TouchArea { mouse-cursor: pointer; clicked => { root.toggle(); } } }
+    if root.buttons && root.card.has-number: Rectangle { x: 21px + number.width + 43px; y: root.height - 86.1px; width: 28px; height: 28px; border-radius: 10px; background: dup.has-hover ? #ffffff47 : #ffffff29; Glyph { size: 15px; source: @image-url("../../assets/icons/copy.svg"); colorize: white; } dup := TouchArea { mouse-cursor: pointer; clicked => { root.copy("cardNumber"); } } }
+    T { x: 21px; y: root.height - 52.86px; text: S.card_holder.to-uppercase(); color: #ffffffa6; font-size: 9px; font-weight: 700; letter-spacing: 1.08px; lh: 13.05px; }
+    T { x: 21px; y: root.height - 38.31px; width: root.width - 120px; text: root.card.holder == "" ? "—" : root.card.holder.to-uppercase(); color: white; font-size: 13.5px; font-weight: 600; letter-spacing: 0.81px; lh: 19.56px; }
+    T { x: root.width - 21px - self.width; y: root.height - 52.86px; text: S.card_validThru.to-uppercase(); color: #ffffffa6; font-size: 9px; font-weight: 700; letter-spacing: 1.08px; lh: 13.05px; overflow: clip; }
+    T { x: root.width - 21px - self.width; y: root.height - 38.31px; text: root.card.expiry == "" ? "MM/YY" : root.card.expiry; color: white; font-size: 13.5px; font-weight: 600; letter-spacing: 0.81px; lh: 19.56px; overflow: clip; }
+}
+
+export component CardPanel inherits Rectangle {
+    in property <CardView> card;
+    callback copy(string);
+    callback toggle;
+    property <length> w: min(root.width, 380px);
+    property <length> h: root.w / 1.586;
+    property <length> cell: (root.width - 7.5px) / 2;
+    height: root.h + 18.75px + 42.5px + 11.25px + quick.preferred-height;
+    CardFace { x: 0; y: 0; width: root.w; card: root.card; buttons: true; copy(k) => { root.copy(k); } toggle => { root.toggle(); } }
+    Rectangle {
+        property <color> tone: root.card.state == "valid" ? Theme.ok : root.card.state == "expired" ? Theme.danger : root.card.state == "soon" ? Theme.warn : Theme.text-2;
+        y: root.h + 18.75px;
+        height: 42.5px;
+        border-radius: 12px;
+        background: root.card.state == "valid" ? Theme.ok-soft : root.card.state == "expired" ? Theme.danger-soft : root.card.state == "soon" ? Theme.warn-soft : Theme.raise;
+        Glyph { x: 13.5px; source: root.card.state == "valid" ? @image-url("../../assets/icons/check.svg") : root.card.state == "" ? @image-url("../../assets/icons/clock.svg") : @image-url("../../assets/icons/alert.svg"); colorize: parent.tone; }
+        T { x: 39.75px; text: root.card.status; color: parent.tone; font-size: 13.8px; font-weight: 600; lh: 20px; }
+    }
+    quick := VerticalLayout {
+        y: root.h + 72.5px;
+        width: root.width;
+        spacing: 7.5px;
+        HorizontalLayout {
+            spacing: 7.5px;
+            alignment: start;
+            if root.card.has-number: QuickCopy { width: root.cell; icon: @image-url("../../assets/icons/card.svg"); label: S.card_copyNumber; hint: root.card.last4 == "" ? "" : "•••• " + root.card.last4; clicked => { root.copy("cardNumber"); } }
+            if root.card.has-cvv: QuickCopy { width: root.cell; icon: @image-url("../../assets/icons/key.svg"); label: S.card_copyCvv; clicked => { root.copy("cvv"); } }
+        }
+        HorizontalLayout {
+            spacing: 7.5px;
+            alignment: start;
+            if root.card.expiry != "": QuickCopy { width: root.cell; icon: @image-url("../../assets/icons/clock.svg"); label: S.card_copyExpiry; hint: root.card.expiry; clicked => { root.copy("expiry"); } }
+            if root.card.has-holder: QuickCopy { width: root.cell; icon: @image-url("../../assets/icons/user.svg"); label: S.card_copyHolder; hint: root.card.holder; clicked => { root.copy("cardholder"); } }
+        }
+    }
+}

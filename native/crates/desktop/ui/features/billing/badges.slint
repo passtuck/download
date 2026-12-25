@@ -1,0 +1,31 @@
+import { Glyph } from "../../components/glyph.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Billing } from "state.slint";
+import { S } from "strings.slint";
+
+export component PlanTop inherits Rectangle {
+    property <bool> free: Billing.plan == "free";
+    width: root.free ? label.preferred-width + 34px : label.preferred-width + 15px;
+    height: root.free ? 24px : 16.72px;
+    border-radius: self.height / 2;
+    background: root.free && area.has-hover ? Theme.accent-hover : Theme.accent;
+    accessible-role: button;
+    accessible-label: label.text;
+    accessible-action-default => { Billing.pricing(); }
+    if root.free: Glyph { x: 8.25px; size: 13px; source: @image-url("../../assets/icons/star.svg"); colorize: white; }
+    label := T { x: root.free ? 25.75px : 7.5px; text: root.free ? S.plan_upgrade : Billing.plan-label; color: white; font-size: root.free ? 10.8px : 10.5px; font-weight: root.free ? 600 : 700; letter-spacing: root.free ? 0px : 0.21px; lh: root.free ? 15.66px : 15.22px; overflow: clip; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { Billing.pricing(); } }
+}
+
+export component PlanRow inherits Rectangle {
+    property <color> ink: area.has-hover ? Theme.text : Billing.plan == "free" ? Theme.text-3 : Theme.accent-text;
+    width: label.preferred-width + 17.5px;
+    height: 13px;
+    accessible-role: button;
+    accessible-label: S.plan_open;
+    accessible-action-default => { Billing.pricing(); }
+    Glyph { x: 0; size: 13px; source: @image-url("../../assets/icons/star.svg"); colorize: root.ink; }
+    label := T { x: 17.5px; y: -0.9px; text: Billing.plan-label; color: root.ink; font-size: 10.8px; font-weight: 600; lh: 13px; overflow: clip; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { Billing.pricing(); } }
+}

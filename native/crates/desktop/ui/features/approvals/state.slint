@@ -1,0 +1,23 @@
+export struct DiffRow { label: string, before: [string], after: string, no-before: bool, no-after: bool, mono: bool }
+export struct ChangeView { id: string, name: string, kind: string, letter: string, tile: color, ink: color, brand: string, picture: string, can-open: bool, can-decide: bool, can-cancel: bool, tone: string, decided: string, stale: bool, author: string, at: string, folder: string, to: string, moving: bool, imported: string, names: string, drops-folder: bool, update: bool, heading: string, secrets: bool }
+
+export global Approvals {
+    in property <bool> ready;
+    in property <int> filter;
+    in property <[int]> counts;
+    in property <string> hint;
+    in property <ChangeView> view;
+    in property <[DiffRow]> rows;
+    in property <bool> revealed;
+    in property <bool> busy;
+    in property <string> error;
+    in-out property <bool> rejecting;
+    in-out property <string> comment;
+    callback pick(int);
+    callback approve;
+    callback reject;
+    callback cancel;
+    callback reveal;
+    callback open;
+    callback typed;
+}

@@ -1,0 +1,79 @@
+import { IconBtn } from "../../components/button.slint";
+import { HeadBtn } from "../../components/head-button.slint";
+import { Row, Group } from "../../components/row.slint";
+import { T, Title } from "../../components/text.slint";
+import { Tile } from "../../components/tile.slint";
+import { TrashView } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { S } from "strings.slint";
+
+export component Value inherits T {
+    font-size: 15px;
+    font-weight: 400;
+    lh: 26px;
+}
+
+export component When inherits T {
+    color: Theme.text-2;
+    font-size: 13.8px;
+    font-weight: 400;
+    lh: 26px;
+}
+
+export component TrashCol inherits Rectangle {
+    in property <TrashView> entry;
+    in property <string> error;
+    in property <bool> back;
+    callback go-back;
+    callback restore;
+    callback purge;
+    property <bool> wide: root.width > 640px;
+    property <length> left: 18.75px;
+    property <length> right: root.width >= 900px ? 30px : 18.75px;
+    property <length> column: min(root.width, 1040px) - root.left - root.right;
+    property <length> back-w: root.back ? 47.5px : 0px;
+    VerticalLayout {
+        alignment: start;
+        padding-top: 22.5px;
+        padding-left: root.left;
+        padding-right: root.width - root.left - root.column;
+        Rectangle {
+            height: root.wide ? 48px : 99.25px;
+            if root.back: IconBtn { x: 0; y: 7px; icon: @image-url("../../assets/icons/back.svg"); hint: S.common_back; clicked => { root.go-back(); } }
+            Tile { x: root.back-w; y: 0; width: 48px; height: 48px; border-radius: 11px; font: 18px; mark: 14px; letter: root.entry.letter; tile: root.entry.tile; ink: root.entry.ink; brand: root.entry.brand; picture: root.entry.picture; }
+            Title { x: root.back-w + 61.5px; y: 0.95px; width: root.column - self.x - (root.wide ? actions.width + 13.5px : 0px); text: root.entry.name; font-size: 19.5px; letter-spacing: -0.195px; lh: 28.27px; }
+            T { x: root.back-w + 61.5px; y: 29.22px; width: root.column - self.x - (root.wide ? actions.width + 13.5px : 0px); text: root.entry.kind; color: Theme.text-3; font-size: 12.3px; font-weight: 400; lh: 17.83px; }
+            actions := HorizontalLayout {
+                x: root.wide ? root.column - self.width : 0px;
+                y: root.wide ? 5px : 59.25px;
+                width: root.wide ? self.preferred-width : root.column;
+                height: root.wide ? 38px : 40px;
+                spacing: 6px;
+                HeadBtn { wide: root.wide; icon: @image-url("../../assets/icons/trash.svg"); label: S.trash_purge; danger: true; clicked => { if (!root.entry.busy) { root.purge(); } } }
+                HeadBtn { wide: root.wide; pill: true; primary: true; icon: @image-url("../../assets/icons/restore.svg"); label: S.trash_restore; clicked => { if (!root.entry.busy) { root.restore(); } } }
+            }
+        }
+        Rectangle { height: 22.5px; }
+        VerticalLayout {
+            spacing: 11.25px;
+            if root.error != "": Text { text: root.error; color: Theme.danger; font-size: 12.75px; wrap: word-wrap; }
+            Group {
+                Row { first: true; icon: root.entry.folder ? @image-url("../../assets/icons/list.svg") : @image-url("../../assets/icons/folder.svg"); label: root.entry.folder ? S.trash_contents : S.trash_from; Value { text: root.entry.place; } }
+                Row { last: true; icon: @image-url("../../assets/icons/user.svg"); label: S.trash_by; Value { text: root.entry.by; } }
+            }
+            Group {
+                Row { first: true; icon: @image-url("../../assets/icons/trash.svg"); label: S.trash_deleted; When { text: root.entry.deleted; } }
+                Row {
+                    last: true;
+                    icon: @image-url("../../assets/icons/clock.svg");
+                    label: S.trash_purgeOn;
+                    Rectangle {
+                        height: 26px;
+                        at := When { x: 0; text: root.entry.purge; overflow: clip; }
+                        When { x: at.width + 3.9px; width: parent.width - self.x; text: "· " + root.entry.left; color: Theme.text-3; }
+                    }
+                }
+            }
+        }
+    }
+}

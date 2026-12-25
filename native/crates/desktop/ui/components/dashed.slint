@@ -1,0 +1,25 @@
+component Corner inherits Path {
+    in property <color> ink;
+    width: 12px;
+    height: 12px;
+    viewbox-width: 12;
+    viewbox-height: 12;
+    stroke: root.ink;
+    stroke-width: 1px;
+}
+
+export component Dashed inherits Rectangle {
+    in property <color> ink;
+    property <int> across: max(0, round((root.width - 24px) / 5px));
+    property <int> down: max(0, round((root.height - 24px) / 5px));
+    property <length> left: 13px + (root.width - 24px - root.across * 5px) / 2;
+    property <length> top: 13px + (root.height - 24px - root.down * 5px) / 2;
+    for n in root.across: Rectangle { x: root.left + n * 5px; y: 0; width: 3px; height: 1px; background: root.ink; }
+    for n in root.across: Rectangle { x: root.left + n * 5px; y: root.height - 1px; width: 3px; height: 1px; background: root.ink; }
+    for n in root.down: Rectangle { x: 0; y: root.top + n * 5px; width: 1px; height: 3px; background: root.ink; }
+    for n in root.down: Rectangle { x: root.width - 1px; y: root.top + n * 5px; width: 1px; height: 3px; background: root.ink; }
+    Corner { x: 0; y: 0; ink: root.ink; commands: "M 0.6 10 A 11.5 11.5 0 0 1 1.7 7 M 3 5 A 11.5 11.5 0 0 1 5 3 M 7 1.7 A 11.5 11.5 0 0 1 10 0.6"; }
+    Corner { x: root.width - 12px; y: 0; ink: root.ink; commands: "M 11.4 10 A 11.5 11.5 0 0 0 10.3 7 M 9 5 A 11.5 11.5 0 0 0 7 3 M 5 1.7 A 11.5 11.5 0 0 0 2 0.6"; }
+    Corner { x: 0; y: root.height - 12px; ink: root.ink; commands: "M 0.6 2 A 11.5 11.5 0 0 0 1.7 5 M 3 7 A 11.5 11.5 0 0 0 5 9 M 7 10.3 A 11.5 11.5 0 0 0 10 11.4"; }
+    Corner { x: root.width - 12px; y: root.height - 12px; ink: root.ink; commands: "M 11.4 2 A 11.5 11.5 0 0 1 10.3 5 M 9 7 A 11.5 11.5 0 0 1 7 9 M 5 10.3 A 11.5 11.5 0 0 1 2 11.4"; }
+}

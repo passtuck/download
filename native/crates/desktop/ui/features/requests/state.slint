@@ -1,0 +1,31 @@
+import { Choice, TypeRow } from "../../models.slint";
+
+export struct RequestRow { id: string, name: string, info: string, submitted: bool, waiting: bool }
+export struct ReceivedRow { icon: image, name: string, info: string }
+
+export global Requests {
+    in-out property <string> menu;
+    in property <bool> shown;
+    in property <bool> busy;
+    in property <string> error;
+    in property <[TypeRow]> types;
+    in-out property <string> message;
+    in property <[Choice]> durations;
+    in-out property <int> duration: 1;
+    in property <string> link;
+    in property <[RequestRow]> rows;
+    in property <bool> preview;
+    in property <string> received;
+    in property <string> comment;
+    in property <[ReceivedRow]> entries;
+    callback open;
+    callback close;
+    callback pick-type(string);
+    callback typed;
+    callback create;
+    callback copy;
+    callback view(string);
+    callback cancel(string);
+    callback back;
+    callback import;
+}

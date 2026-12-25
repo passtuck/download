@@ -1,0 +1,64 @@
+import { ScrollView } from "std-widgets.slint";
+import { Bar } from "../../components/bar.slint";
+import { Btn } from "../../components/button.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { Title } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Codes, Setup } from "../settings/access.slint";
+import { Status } from "../settings/parts.slint";
+import { Settings } from "../settings/state.slint";
+import { S } from "strings.slint";
+
+component Words inherits Text {
+    color: Theme.text-2;
+    font-size: 12.75px;
+    wrap: word-wrap;
+    horizontal-alignment: center;
+    line-height-factor: 1.198;
+}
+
+export component GatePage inherits Rectangle {
+    in property <string> kind;
+    in property <string> text;
+    callback retry;
+    scroll := ScrollView {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        content-width: root.width;
+        content-height: page.height;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        page := Rectangle {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: max(root.height, lines.preferred-height + 45px);
+            Rectangle {
+                width: min(420px, root.width - 45px);
+                height: lines.preferred-height;
+                border-radius: 16px;
+                border-width: 1px;
+                border-color: Theme.line;
+                background: Theme.raise;
+                lines := VerticalLayout {
+                    padding: 27.25px;
+                    padding-top: 31px;
+                    padding-bottom: 31px;
+                    spacing: 11.25px;
+                    HorizontalLayout { alignment: center; padding-bottom: 3.75px; Glyph { size: 30px; source: root.kind == "pending" ? @image-url("../../assets/icons/clock.svg") : @image-url("../../assets/icons/shield.svg"); } }
+                    HorizontalLayout { alignment: center; Title { text: root.kind == "pending" ? S.gate_pendingTitle : S.gate_tfaTitle; } }
+                    Words { text: root.text; }
+                    if root.kind == "pending": HorizontalLayout { alignment: center; Btn { pad: 13px; has-icon: true; glyph: 16px; icon: @image-url("../../assets/icons/refresh.svg"); text: S.gate_retry; clicked => { root.retry(); } } }
+                    if root.kind != "pending" && Settings.mode == "": Words { text: S.tfa_intro; }
+                    if root.kind != "pending" && Settings.mode == "": Btn { primary: true; enabled: !Settings.busy; text: S.tfa_setup; clicked => { Settings.begin("setup"); } }
+                    if root.kind != "pending" && Settings.mode == "setup": Setup { framed: false; }
+                    if root.kind != "pending" && Settings.mode == "codes": Codes { framed: false; fresh: true; }
+                    if root.kind != "pending" && Settings.error != "": Status { }
+                }
+            }
+        }
+    }
+    if page.height > root.height: Bar { x: root.width - 10px; y: 0; height: root.height; content: page.height; pos: scroll.content-y; moved(y) => { scroll.content-y = y; } }
+}

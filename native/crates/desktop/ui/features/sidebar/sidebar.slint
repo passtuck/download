@@ -1,0 +1,223 @@
+import { ListView } from "std-widgets.slint";
+import { IconBtn } from "../../components/button.slint";
+import { Search } from "../../components/field.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { Dot } from "../../components/picker.slint";
+import { T } from "../../components/text.slint";
+import { Tile } from "../../components/tile.slint";
+import { TreeKind, TreeRow, NavRow, Choice } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { PlanRow, PlanTop } from "../billing/badges.slint";
+import { Billing } from "../billing/state.slint";
+import { Dashed } from "../../components/dashed.slint";
+import { Grip } from "../moves/grip.slint";
+import { Drag } from "../moves/state.slint";
+import { PromoBadge } from "../promo/promo.slint";
+import { Promo } from "../promo/state.slint";
+import { S } from "strings.slint";
+
+export component Sidebar inherits Rectangle {
+    in property <[TreeRow]> tree;
+    in property <[NavRow]> nav;
+    in property <string> section;
+    in property <Choice> team;
+    in property <string> account;
+    in property <string> account-letter;
+    in property <string> photo;
+    in-out property <string> query;
+    out property <length> footer: 81.5px + root.plan-row + root.promo-row + root.nav.length * 33px;
+    property <length> promo-row: Promo.code == "" ? 0px : 40.64px;
+    property <length> plan-row: Billing.plan == "" ? 0px : 8px;
+    in property <string> menu;
+    out property <length> tree-top: tree-list.content-y;
+    out property <length> promo-height: root.promo-row;
+    out property <length> plan-height: root.plan-row;
+    callback edited;
+    callback cancelled;
+    callback toggle(string);
+    callback open(TreeRow);
+    callback go(string);
+    callback lock;
+    callback toggle-menu(string);
+    callback act(string, TreeRow);
+    public function focus-search() { find.focus(); }
+
+    find := Search {
+        x: 9px;
+        y: 5.25px;
+        width: root.width - 18px;
+        placeholder: S.search_placeholder;
+        icon-x: 9px;
+        icon-size: 15px;
+        text-x: 31.75px;
+        font: 12.75px;
+        right: Billing.plan != "" ? top.width + 13.75px : root.query == "" ? 52px : 10px;
+        text <=> root.query;
+        edited => { root.edited(); }
+        cancelled => { root.cancelled(); }
+    }
+    top := PlanTop { visible: Billing.plan != ""; x: root.width - 16px - self.width; y: 5.25px + (34px - self.height) / 2; }
+    if root.query == "" && Billing.plan == "": Rectangle {
+        x: root.width - 54.67px;
+        y: 13.31px;
+        width: 38.67px;
+        height: 17.86px;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Theme.line;
+        T { text: "Ctrl K"; color: Theme.text-3; font-size: 9.9px; font-weight: 400; lh: 14.35px; overflow: clip; }
+    }
+    if Drag.on && Drag.kind == "folder": Rectangle {
+        x: tree-list.x;
+        y: tree-list.y;
+        width: tree-list.width;
+        height: tree-list.height;
+        clip: true;
+        if Drag.target == "root": Rectangle { border-radius: 12px; border-width: 1px; border-color: Theme.accent-text; background: Theme.accent-soft; }
+        for g in Drag.groups: Dashed { visible: Drag.target == "root" || g.y != Drag.span-y; x: 0; y: g.y + tree-list.content-y; width: parent.width; height: g.height; ink: Theme.line-strong; }
+        if Drag.span-height > 0px: Rectangle { x: 0; y: Drag.span-y + tree-list.content-y; width: parent.width; height: Drag.span-height; border-radius: 12px; border-width: 1px; border-color: Theme.accent-text; background: Theme.accent-soft; }
+    }
+    if Drag.on: Rectangle {
+        width: 0;
+        height: 0;
+        property <length> from-top: Drag.y - tree-list.absolute-position.y;
+        property <bool> inside: self.from-top >= 0 && self.from-top < tree-list.height && Drag.x >= tree-list.absolute-position.x && Drag.x < tree-list.absolute-position.x + tree-list.width;
+        property <length> at: self.inside ? self.from-top - tree-list.content-y : -1px;
+        changed at => { Drag.over(self.inside, self.at); }
+        init => { Drag.over(self.inside, self.at); }
+        property <length> step: !self.inside ? 0px : self.from-top < 24px ? 6px : self.from-top > tree-list.height - 24px ? -6px : 0px;
+        Timer {
+            interval: 16ms;
+            running: parent.step != 0px && tree-list.content-height > tree-list.height;
+            triggered => { tree-list.content-y = clamp(tree-list.content-y + parent.step, tree-list.height - tree-list.content-height, 0px); }
+        }
+    }
+    tree-list := ListView {
+        x: 9px;
+        y: 49px;
+        width: root.width - 18px;
+        height: root.height - root.footer - 64px;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        for r in root.tree: Rectangle {
+            height: r.height;
+            property <length> top: r.kind == TreeKind.group ? 5.25px : 0px;
+            if r.kind == TreeKind.head: Rectangle {
+                T { x: 7.5px; y: 8.92px; text: S.ws_folders.to-uppercase(); color: Theme.text-3; font-size: 10.8px; font-weight: 600; letter-spacing: 0.648px; lh: 15.64px; }
+                IconBtn { x: parent.width - 52px; y: 3.75px; size: 26px; glyph: 16px; icon: @image-url("../../assets/icons/group.svg"); hint: S.ws_newGroup; visible: r.create; clicked => { root.act("new-group", r); } }
+                IconBtn { x: parent.width - 26px; y: 3.75px; size: 26px; glyph: 16px; icon: @image-url("../../assets/icons/folder.svg"); hint: S.ws_newFolder; visible: r.create; clicked => { root.act("new-folder", r); } }
+            }
+            if r.kind == TreeKind.empty: T { x: 23.25px + r.indent; y: 3.75px; text: r.name; color: Theme.text-3; font-size: 11.7px; font-weight: 400; lh: 16.96px; }
+            if r.kind == TreeKind.item: Rectangle {
+                Rectangle { x: r.indent - 7.75px; width: 1px; height: 100%; background: Theme.line; }
+                Rectangle {
+                    x: r.indent;
+                    y: 0;
+                    width: parent.width - r.indent;
+                    height: 28px;
+                    border-radius: 10px;
+                    background: r.active ? Theme.raise-2 : item-area.has-hover && !Drag.on ? Theme.raise : transparent;
+                    opacity: r.faded || (Drag.on && Drag.id == r.id) ? 0.45 : 1;
+                    Tile { x: 6.75px; width: 18px; height: 18px; border-radius: 5px; font: 9.3px; mark: 7.5px; letter: r.letter; tile: r.tile; ink: r.ink; brand: r.brand; picture: r.picture; }
+                    if r.flag != "": Glyph { x: parent.width - 19.75px; size: 13px; source: r.flag == "pending" ? @image-url("../../assets/icons/clock.svg") : @image-url("../../assets/icons/alert.svg"); colorize: r.flag == "pending" ? Theme.accent-text : Theme.warn; }
+                    T { x: 32.25px; width: parent.width - (r.flag != "" ? 59.5px : 39px); text: r.name; font-size: 12.3px; font-weight: 400; lh: 17.83px; color: r.active || item-area.has-hover ? Theme.text : Theme.text-2; }
+                    item-area := Grip { can-drag: r.drag; kind: "entry"; id: r.id; from: r.folder; chosen => { root.open(r); } }
+                }
+            }
+            if r.kind == TreeKind.folder || r.kind == TreeKind.group || r.kind == TreeKind.favorites: Rectangle {
+                x: r.indent;
+                y: parent.top;
+                width: parent.width - r.indent;
+                height: 32px;
+                border-radius: 12px;
+                property <bool> aimed: Drag.on && r.kind == TreeKind.folder && Drag.target == r.id;
+                property <bool> taken: Drag.on && Drag.kind == "folder" && Drag.id == r.id;
+                border-width: self.aimed ? 1px : 0px;
+                border-color: Theme.accent-text;
+                background: self.aimed ? Theme.accent-soft : r.active ? Theme.raise-2 : row-area.has-hover && !Drag.on ? Theme.raise : transparent;
+                opacity: self.taken ? 0.45 : r.locked ? 0.55 : 1;
+                property <int> buttons: !row-area.has-hover || Drag.on ? 0 : r.kind == TreeKind.group ? (r.manage ? 3 : 0) + (r.create ? 1 : 0) : !r.manage ? 0 : r.locked ? 1 : 2;
+                property <length> tail: self.buttons * 26px + (r.count > 0 ? 25px : 0px) + (r.restricted ? 19.5px : 0px) + (r.rotate > 0 ? 25.5px : 0px) + (r.submitted > 0 ? 25.5px : 0px) + 7.5px;
+                row-area := Grip {
+                    can-drag: r.drag;
+                    kind: "folder";
+                    id: r.id;
+                    chosen => { root.open(r); }
+                    caret := TouchArea { x: 0; width: r.kind == TreeKind.favorites || r.locked ? 0px : 20px; mouse-cursor: pointer; clicked => { root.toggle(r.id); } }
+                    if r.kind != TreeKind.favorites && !r.locked: Glyph { x: 3.5px; size: 13px; source: r.open ? @image-url("../../assets/icons/chevronDown.svg") : @image-url("../../assets/icons/chevron.svg"); colorize: caret.has-hover ? Theme.text : Theme.text-3; }
+                    if buttons > 0 && r.kind == TreeKind.group && r.manage: IconBtn { x: parent.width - buttons * 26px; size: 26px; glyph: 14px; icon: @image-url("../../assets/icons/users.svg"); hint: S.ws_groupAccess; clicked => { root.act("access", r); } }
+                    if buttons > 0 && r.manage && !r.locked: IconBtn { x: parent.width - (r.kind == TreeKind.group ? buttons - 1 : 2) * 26px; size: 26px; glyph: 14px; icon: @image-url("../../assets/icons/edit.svg"); hint: r.kind == TreeKind.group ? S.common_rename : S.common_edit; clicked => { root.act("edit", r); } }
+                    if buttons > 0 && r.manage: IconBtn { x: parent.width - (r.kind == TreeKind.group ? buttons - 2 : 1) * 26px; size: 26px; glyph: 14px; danger: r.kind == TreeKind.folder; icon: @image-url("../../assets/icons/trash.svg"); hint: r.kind == TreeKind.group ? S.ws_deleteGroup : S.ws_deleteFolder; clicked => { root.act("remove", r); } }
+                    if buttons > 0 && r.kind == TreeKind.group && r.create: IconBtn { x: parent.width - 26px; size: 26px; glyph: 14px; icon: @image-url("../../assets/icons/folder.svg"); hint: S.ws_newFolderInGroup; clicked => { root.act("add", r); } }
+                }
+                Glyph {
+                    x: r.kind == TreeKind.favorites ? 7.5px : 22.25px;
+                    size: 15px;
+                    source: r.kind == TreeKind.favorites ? @image-url("../../assets/icons/star.svg") : r.kind == TreeKind.group ? @image-url("../../assets/icons/group.svg") : r.locked ? @image-url("../../assets/icons/lock.svg") : r.open ? @image-url("../../assets/icons/folderOpen.svg") : @image-url("../../assets/icons/folder.svg");
+                    colorize: r.active ? Theme.accent-text : r.kind == TreeKind.favorites ? Theme.warn : r.kind == TreeKind.group ? Theme.text-2 : Theme.text-3;
+                }
+                T {
+                    x: r.kind == TreeKind.favorites ? 30px : 44.75px;
+                    width: parent.width - self.x - tail;
+                    text: r.name;
+                    font-size: r.kind == TreeKind.group ? 12.3px : 13.125px;
+                    font-weight: r.kind == TreeKind.group ? 600 : 500;
+                    color: r.active || row-area.has-hover ? Theme.text : Theme.text-2;
+                }
+                if r.restricted && !r.locked: Glyph { x: parent.width - tail; size: 12px; source: @image-url("../../assets/icons/lock.svg"); }
+                if r.rotate > 0: Dot { x: parent.width - buttons * 26px - 7.5px - self.width - (r.submitted > 0 ? 25.5px : 0px); warn: true; count: r.rotate; }
+                if r.submitted > 0: Dot { x: parent.width - buttons * 26px - 7.5px - self.width; count: r.submitted; }
+                if r.count > 0: T { x: parent.width - self.width - 7.5px; text: r.count; color: Theme.text-3; font-size: 10.8px; lh: 15.64px; overflow: clip; }
+            }
+        }
+    }
+    Rectangle {
+        x: 9px;
+        y: root.height - root.footer - 9px;
+        width: root.width - 18px;
+        height: root.footer;
+        nav-team := Rectangle {
+            y: 0;
+            height: 32px;
+            border-radius: 16px;
+            background: team-area.has-hover || root.menu == "team" ? Theme.raise : transparent;
+            Tile { x: 7.5px; width: 18px; height: 18px; border-radius: 5px; font: 9.3px; letter: root.team.letter; tile: root.team.tile; ink: root.team.ink; photo: true; picture: root.team.picture; }
+            T { x: 34.5px; width: parent.width - 65px; text: root.team.name; color: team-area.has-hover ? Theme.text : Theme.text-2; }
+            Glyph { x: parent.width - 21.5px; size: 14px; source: @image-url("../../assets/icons/chevronUp.svg"); }
+            team-area := TouchArea { mouse-cursor: pointer; clicked => { root.toggle-menu("team"); } }
+        }
+        for n[i] in root.nav: Rectangle {
+            y: (i + 1) * 33px;
+            height: 32px;
+            border-radius: 16px;
+            background: root.section == n.id ? Theme.raise-2 : nav-area.has-hover ? Theme.raise : transparent;
+            Glyph { x: 7.5px; source: n.icon; colorize: root.section == n.id ? Theme.accent-text : Theme.text-3; }
+            if n.count > 0: Rectangle {
+                x: parent.width - 7.5px - self.width;
+                width: max(20px, amount.preferred-width + 12px);
+                height: 20px;
+                border-radius: 10px;
+                background: Theme.accent;
+                amount := T { width: 100%; text: n.count; color: white; font-size: 10.8px; font-weight: 700; lh: 20px; horizontal-alignment: center; overflow: clip; }
+            }
+            T { x: 34.5px; width: parent.width - (n.count > 0 ? 71px : 42px); text: n.label; color: root.section == n.id || nav-area.has-hover ? Theme.text : Theme.text-2; }
+            nav-area := TouchArea { mouse-cursor: pointer; clicked => { root.go(n.id); } }
+        }
+        if Promo.code != "": PromoBadge { y: (root.nav.length + 1) * 33px + 1px; }
+        Rectangle { y: 39px + root.promo-row + root.nav.length * 33px; height: 1px; background: Theme.line; }
+        Rectangle {
+            x: 6px;
+            y: 47.5px + root.promo-row + root.nav.length * 33px;
+            width: parent.width - 78.5px;
+            height: 34px + root.plan-row;
+            border-radius: 12px;
+            background: account-area.has-hover || root.menu == "account" ? Theme.raise : transparent;
+            Tile { x: 2.25px; width: 26px; height: 26px; border-radius: 13px; font: 11px; letter: root.account-letter; tile: Theme.raise-2; ink: Theme.text-2; photo: true; picture: root.photo; }
+            T { x: 35.75px; y: root.plan-row > 0px ? 6.75px : (parent.height - self.height) / 2; width: parent.width - 41.75px; text: root.account; color: Theme.text-2; font-size: 12px; lh: 17.39px; }
+            account-area := TouchArea { mouse-cursor: pointer; clicked => { root.toggle-menu("account"); } }
+            if root.plan-row > 0px: PlanRow { x: 35.75px; y: 22.25px; }
+        }
+        IconBtn { x: parent.width - 70.25px; y: 47.5px + root.promo-row + root.plan-row / 2 + root.nav.length * 33px; active: root.section == "settings"; icon: @image-url("../../assets/icons/settings.svg"); hint: S.ws_settings; clicked => { root.go("settings"); } }
+        IconBtn { x: parent.width - 34px; y: 47.5px + root.promo-row + root.plan-row / 2 + root.nav.length * 33px; icon: @image-url("../../assets/icons/lock.svg"); hint: S.ws_lock; clicked => { root.lock(); } }
+    }
+}

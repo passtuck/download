@@ -1,0 +1,185 @@
+import { Area } from "../../components/area.slint";
+import { Btn } from "../../components/button.slint";
+import { Field } from "../../components/field.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { MenuAction, Panel } from "../../components/panel.slint";
+import { T } from "../../components/text.slint";
+import { Tile } from "../../components/tile.slint";
+import { Choice } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Label, Note, Status, Sub } from "../settings/parts.slint";
+import { Settings } from "../settings/state.slint";
+import { Team } from "state.slint";
+import { S } from "strings.slint";
+
+component Entry inherits VerticalLayout {
+    in property <string> key;
+    in property <string> title;
+    in property <string> placeholder;
+    in-out property <string> text;
+    spacing: 6px;
+    alignment: start;
+    Label { text: root.title; }
+    field := Field {
+        height: 40px;
+        ink: Theme.text;
+        label: root.title;
+        placeholder: root.placeholder;
+        text <=> root.text;
+        edited => { Team.edited(root.key); }
+        accepted => { self.leave(); }
+        left => { Team.commit(root.key); }
+    }
+}
+
+component Fact inherits Rectangle {
+    in property <string> title;
+    in property <string> text;
+    in property <bool> first;
+    height: root.first ? 52.78px : 53.78px;
+    if !root.first: Rectangle { y: 0; height: 1px; background: Theme.line; }
+    T { x: 12px; y: root.height - 44.53px; width: parent.width - 24px; text: root.title; color: Theme.text-3; font-size: 10.8px; font-weight: 600; lh: 15.64px; }
+    T { x: 12px; y: root.height - 27.39px; width: parent.width - 24px; text: root.text; font-size: 13.2px; font-weight: 400; lh: 19.14px; }
+}
+
+component Card inherits Rectangle {
+    in property <image> icon;
+    in property <string> title;
+    in property <string> hint;
+    in property <bool> on;
+    callback clicked;
+    accessible-role: switch;
+    accessible-label: root.title;
+    accessible-checked: root.on;
+    accessible-action-default => { root.clicked(); }
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: root.on ? Theme.accent : area.has-hover ? Theme.line-strong : Theme.line;
+    background: Theme.panel;
+    HorizontalLayout {
+        padding: 16px;
+        padding-top: 13.75px;
+        padding-bottom: 13.75px;
+        spacing: 12px;
+        VerticalLayout { alignment: center; Rectangle { width: 30px; height: 30px; border-radius: 10px; background: Theme.accent-soft; Glyph { size: 16px; source: root.icon; colorize: Theme.accent-text; } } }
+        VerticalLayout { horizontal-stretch: 1; alignment: center; spacing: 2.25px; Label { text: root.title; } Note { text: root.hint; } }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 38px;
+                height: 22px;
+                border-radius: 11px;
+                background: root.on ? Theme.accent : Theme.line-strong;
+                Rectangle { x: root.on ? 19px : 3px; width: 16px; height: 16px; border-radius: 8px; background: white; }
+            }
+        }
+    }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component Logo inherits Rectangle {
+    in property <Choice> team;
+    property <bool> menu;
+    width: 104px;
+    height: 104px;
+    if picture.picture == "" || true: Rectangle { x: -1px; y: -1px; width: 106px; height: 106px; border-radius: 32px; border-width: 1px; border-color: Theme.line; }
+    picture := Tile { width: 104px; height: 104px; border-radius: 31px; font: 42px; letter: root.team.letter; tile: root.team.tile; ink: root.team.ink; photo: true; picture: root.team.picture; }
+    Rectangle {
+        x: 80px;
+        y: 80px;
+        width: 32px;
+        height: 32px;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: Theme.line;
+        background: area.has-hover ? Theme.raise-2 : Theme.panel;
+        accessible-role: button;
+        accessible-label: S.common_edit;
+        accessible-action-default => { root.menu = !root.menu; }
+        Glyph { size: 15px; source: @image-url("../../assets/icons/edit.svg"); colorize: Theme.text; }
+        area := TouchArea { mouse-cursor: pointer; clicked => { root.menu = !root.menu; } }
+    }
+    if root.menu: TouchArea { x: -3000px; y: -3000px; width: 6000px; height: 6000px; clicked => { root.menu = false; } }
+    if root.menu: Panel {
+        x: 0;
+        y: 116px;
+        width: 180px;
+        height: root.team.picture != "" ? 74px : 42px;
+        border-radius: 14px;
+        TouchArea { }
+        VerticalLayout {
+            padding: 5px;
+            MenuAction { text: S.set_teamLogoUpload; clicked => { root.menu = false; Team.choose-logo(); } }
+            if root.team.picture != "": MenuAction { text: S.set_teamLogoRemove; ink: Theme.danger; clicked => { root.menu = false; Team.remove-logo(); } }
+        }
+    }
+}
+
+export component TeamSettings inherits Rectangle {
+    in property <Choice> team;
+    property <bool> stacked: root.width <= 560px;
+    property <length> gap: clamp(root.width * 0.04, 22.5px, 45px);
+    property <length> main: root.stacked ? root.width : root.width - 220px - root.gap;
+    property <bool> pair: root.main >= 416.5px;
+    property <length> side-h: root.stacked ? max(side-logo.y + side-logo.height, facts.y + facts.height) : facts.y + facts.height - 7.5px;
+    property <length> top: root.stacked ? max(facts.y + facts.height, hint.y + hint.preferred-height) + 22.5px : 7.5px;
+    property <length> below: max(root.top + fields.preferred-height, facts.y + facts.height, hint.y + hint.preferred-height);
+    preferred-height: root.below + 11.25px + rest.preferred-height;
+
+    Label { x: root.width - (root.stacked ? root.width : 220px); y: 7.5px; text: S.set_teamLogo; }
+    hint := Note { x: side-logo.x; y: side-logo.y + 111.5px; width: root.stacked ? 104px : 180px; text: S.set_teamLogoHint; }
+    facts := Rectangle {
+        x: root.stacked ? 180px : root.width - 220px;
+        y: root.stacked ? 34.03px : hint.y + hint.preferred-height + 15px;
+        width: root.width - self.x;
+        height: 162.34px;
+        border-width: 1px;
+        border-color: Theme.line;
+        border-radius: 16px;
+        background: Theme.panel;
+        VerticalLayout {
+            padding: 1px;
+            Fact { first: true; title: S.team_owner; text: Team.owner-email; }
+            Fact { title: S.team_created; text: Team.created; }
+            Fact { title: S.team_membersShort; text: Team.total; }
+        }
+    }
+    fields := VerticalLayout {
+        x: 0;
+        y: root.top;
+        width: root.main;
+        height: self.preferred-height;
+        Entry { key: "name"; title: S.set_teamName; text <=> Team.name; }
+        Rectangle { height: 16.5px; }
+        Label { text: S.team_description; }
+        Rectangle { height: 6px; }
+        Area { label: S.team_description; placeholder: S.team_descriptionPh; text <=> Team.description; edited => { Team.edited("description"); } left => { Team.commit("description"); } }
+        Rectangle { height: 3px; }
+        T { text: Team.description.character-count + "/300"; color: Theme.text-2; font-size: 12px; font-weight: 400; lh: 17.39px; horizontal-alignment: right; }
+        Rectangle { height: 16.5px; }
+        Rectangle {
+            height: root.pair ? 65.03px : 146.56px;
+            Entry { x: 0; y: 0; width: root.pair ? (root.main - 16.5px) / 2 : root.main; key: "website"; title: S.team_website; placeholder: "https://studio.com"; text <=> Team.website; }
+            Entry { x: root.pair ? (root.main + 16.5px) / 2 : 0px; y: root.pair ? 0px : 81.53px; width: root.pair ? (root.main - 16.5px) / 2 : root.main; key: "contact"; title: S.team_contactEmail; placeholder: "hello@studio.com"; text <=> Team.contact; }
+        }
+        Rectangle { height: 16.5px; }
+        Note { text: S.team_autosave; }
+        if Team.message != "" || Team.problem != "": VerticalLayout {
+            padding-top: 16.5px;
+            Text { text: Team.problem != "" ? Team.problem : Team.message; color: Team.problem != "" ? Theme.danger : Theme.ok; font-size: 12.75px; wrap: word-wrap; }
+        }
+        if Settings.place-of-status == "photo" && !Settings.cropping && Settings.error != "": VerticalLayout { padding-top: 16.5px; Status { } }
+    }
+    rest := VerticalLayout {
+        x: 0;
+        y: root.below + 11.25px;
+        width: root.width;
+        height: self.preferred-height;
+        Sub { text: S.set_security; }
+        Rectangle { height: 18.75px; }
+        Card { icon: @image-url("../../assets/icons/shield.svg"); title: S.set_require2fa; hint: S.set_require2faHint; on: Team.require2fa; clicked => { Team.switch("require2fa"); } }
+        Rectangle { height: 9px; }
+        Card { icon: @image-url("../../assets/icons/check.svg"); title: S.chg_setting; hint: S.chg_settingHint; on: Team.approval; clicked => { Team.switch("approval"); } }
+    }
+    side-logo := Logo { x: root.stacked ? 0px : root.width - 220px; y: 34.03px; team: root.team; }
+}

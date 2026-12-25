@@ -1,0 +1,36 @@
+import { Choice } from "../../models.slint";
+
+export global Accounts {
+    in property <[Choice]> picks;
+    in property <[Choice]> others;
+    in property <bool> choosing;
+    callback switch(string);
+    callback forget(string);
+    callback add;
+    callback choose(bool);
+}
+
+export global Recover {
+    in property <string> step;
+    in-out property <string> email;
+    in-out property <string> code;
+    in-out property <string> next;
+    in-out property <string> repeat;
+    in-out property <bool> saved;
+    in-out property <bool> copied;
+    in property <bool> busy;
+    in property <bool> without;
+    in property <string> error;
+    in property <string> notice;
+    in property <int> strength;
+    in property <string> strength-label;
+    in property <[string]> lines;
+    callback start;
+    callback cancel;
+    callback check;
+    callback edited;
+    callback save;
+    callback copy;
+    callback download;
+    callback done;
+}

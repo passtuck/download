@@ -1,0 +1,13 @@
+import { Theme } from "../theme/theme.slint";
+import { Panel } from "panel.slint";
+import { T } from "text.slint";
+
+export component Toast inherits Panel {
+    in property <string> message;
+    out property <length> wanted: toast-text.preferred-width + 43.5px;
+    height: 37.5px;
+    border-radius: 14px;
+    background: Theme.raise;
+    Rectangle { x: 14.25px; width: 6px; height: 6px; border-radius: 3px; background: Theme.accent; }
+    toast-text := T { x: 29.25px; text: root.message; font-size: 12.75px; font-weight: 400; lh: 18.48px; }
+}

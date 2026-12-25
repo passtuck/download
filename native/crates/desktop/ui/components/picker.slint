@@ -1,0 +1,79 @@
+import { ListView } from "std-widgets.slint";
+import { Choice } from "../models.slint";
+import { Theme } from "../theme/theme.slint";
+import { Glyph } from "glyph.slint";
+import { Panel } from "panel.slint";
+import { T } from "text.slint";
+
+export component Dot inherits Rectangle {
+    in property <int> count;
+    in property <bool> warn;
+    width: max(18px, label.preferred-width + 10px);
+    height: 18px;
+    border-radius: 9px;
+    background: root.warn ? Theme.warn : Theme.accent;
+    label := T { width: 100%; text: root.count; color: root.warn ? #221a0b : white; font-size: 10.2px; font-weight: 700; lh: 18px; horizontal-alignment: center; overflow: clip; }
+}
+
+export component Picker inherits Rectangle {
+    in property <string> text;
+    in-out property <bool> open;
+    callback toggled;
+    toggled => { root.open = !root.open; }
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.toggled(); }
+    height: 38px;
+    if root.open: Rectangle { x: -3px; y: -3px; width: root.width + 6px; height: root.height + 6px; border-radius: 17px; background: Theme.accent-soft; }
+    Rectangle { border-radius: 14px; border-width: 1px; border-color: root.open ? Theme.accent-text : area.has-hover ? Theme.line-strong : Theme.line; background: Theme.field; }
+    T { x: 14.5px; width: parent.width - 48px; text: root.text; font-weight: 400; }
+    Glyph { x: parent.width - 26.5px; size: 14px; source: root.open ? @image-url("../assets/icons/chevronUp.svg") : @image-url("../assets/icons/chevronDown.svg"); }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.toggled(); } }
+}
+
+export component PickList inherits Panel {
+    in property <[Choice]> options;
+    in property <int> current;
+    callback picked(int);
+    height: min(300px, root.options.length * 33px + 11px);
+    TouchArea { }
+    ListView {
+        x: 6px;
+        y: 6px;
+        width: parent.width - 12px;
+        height: parent.height - 12px;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        for f[n] in root.options: Rectangle {
+            property <length> head: f.group == "" ? 0px : 24.97px;
+            height: 33px + self.head;
+            if f.group != "": T { x: 8.25px; y: 6.75px; width: parent.width - 16.5px; text: f.group.to-uppercase(); color: Theme.text-3; font-size: 10.5px; font-weight: 600; letter-spacing: 0.525px; lh: 15.22px; }
+            Rectangle {
+                y: parent.head;
+                height: 32px;
+                border-radius: 10px;
+                background: choose.has-hover ? Theme.raise-2 : transparent;
+                T { x: 8.25px; width: parent.width - 16.5px - (n == root.current ? 21.5px : 0px); text: f.name; font-weight: n == root.current ? 600 : 400; }
+                if n == root.current: Glyph { x: parent.width - 23.25px; size: 15px; source: @image-url("../assets/icons/check.svg"); colorize: Theme.accent-text; }
+                choose := TouchArea { mouse-cursor: pointer; clicked => { root.picked(n); } }
+            }
+        }
+    }
+}
+
+export component SmallPicker inherits Rectangle {
+    in property <string> text;
+    in property <bool> open;
+    in property <bool> muted;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    width: min(210px, label.preferred-width + 46.5px);
+    height: 38px;
+    if root.open: Rectangle { x: -3px; y: -3px; width: root.width + 6px; height: root.height + 6px; border-radius: 17px; background: Theme.accent-soft; }
+    Rectangle { border-radius: 14px; border-width: 1px; border-color: root.open ? Theme.accent-text : area.has-hover ? Theme.line-strong : Theme.line; background: Theme.field; }
+    label := T { x: 14.5px; width: parent.width - 46.5px; text: root.text; color: root.muted ? Theme.text-3 : Theme.text; font-weight: 400; }
+    Glyph { x: parent.width - 24.5px; size: 13px; source: root.open ? @image-url("../assets/icons/chevronUp.svg") : @image-url("../assets/icons/chevronDown.svg"); }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}

@@ -1,0 +1,72 @@
+import { ListView } from "std-widgets.slint";
+import { Bar } from "../../components/bar.slint";
+import { IconBtn } from "../../components/button.slint";
+import { Callout, SmallBtn } from "../../components/callout.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { Panel } from "../../components/panel.slint";
+import { Title } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Badge, Line, Words } from "parts.slint";
+import { Team } from "state.slint";
+import { S } from "strings.slint";
+
+export component LeaverDialog inherits Rectangle {
+    property <length> wanted: Team.leaver-rows.length * 57.72px;
+    property <length> room: max(120px, root.height - 30px - head.preferred-height - 21.25px);
+    property <length> grown;
+    property <length> list-h: Team.leaver-rows.length == 0 ? 18.5px : min(max(root.wanted, root.grown), root.room);
+    background: #0808078c;
+    TouchArea { clicked => { Team.close-leaver(); } }
+    keys := FocusScope { width: 0; height: 0; init => { self.focus(); } }
+    Panel {
+        width: min(620px, parent.width - 30px);
+        height: head.preferred-height + root.list-h + 21.25px;
+        border-radius: 20px;
+        border-color: Theme.line;
+        TouchArea { }
+        head := VerticalLayout {
+            y: 0;
+            height: self.preferred-height;
+            padding: 21.25px;
+            padding-bottom: 13.5px;
+            Rectangle {
+                height: 34px;
+                Title { x: 0; y: 4.5px; width: parent.width - 40px; text: Team.leaver-title; }
+                IconBtn { x: parent.width - 34px; icon: @image-url("../../assets/icons/close.svg"); hint: S.common_close; clicked => { Team.close-leaver(); } }
+            }
+            Rectangle { height: 15.75px; }
+            Text { text: S.off_intro; color: Theme.text-2; font-size: 12.75px; wrap: word-wrap; line-height-factor: 1.198; }
+            Rectangle { height: 13.5px; }
+            Callout {
+                icon: Team.leaver-left > 0 ? @image-url("../../assets/icons/alert.svg") : @image-url("../../assets/icons/check.svg");
+                ink: Team.leaver-left > 0 ? Theme.warn : Theme.ok;
+                back: Team.leaver-left > 0 ? Theme.warn-soft : Theme.ok-soft;
+                text: Team.leaver-text;
+                action: Team.leaver-all ? S.off_markAll : "";
+                enabled: !Team.busy;
+                clicked => { Team.mark(""); }
+            }
+            Rectangle { height: 13.5px; }
+            Text { text: S.off_markHint; color: Theme.text-2; font-size: 11.7px; wrap: word-wrap; line-height-factor: 1.198; }
+            if Team.leaver-error != "": VerticalLayout { padding-top: 13.5px; Text { text: Team.leaver-error; color: Theme.danger; font-size: 12.75px; wrap: word-wrap; } }
+        }
+        if Team.leaver-rows.length == 0: Text { x: 21.25px; y: head.preferred-height; width: parent.width - 42.5px; text: S.off_none; color: Theme.text-2; font-size: 12.75px; wrap: word-wrap; }
+        list := ListView {
+            x: 21.25px;
+            y: head.preferred-height;
+            width: parent.width - 42.5px;
+            height: root.list-h;
+            changed content-height => { root.grown = self.content-height; }
+            vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            for i[n] in Team.leaver-rows: Line {
+                first: n == 0;
+                VerticalLayout { alignment: center; Glyph { source: i.done ? @image-url("../../assets/icons/check.svg") : @image-url("../../assets/icons/alert.svg"); } }
+                Words { wraps: true; title: i.name; info: i.info; }
+                VerticalLayout { alignment: center; Badge { text: !i.done ? S.off_rotate : i.rotated ? S.off_rotated : S.off_checked; ink: i.done ? Theme.ok : Theme.warn; back: i.done ? Theme.ok-soft : Theme.warn-soft; } }
+                if i.can: VerticalLayout { alignment: center; SmallBtn { enabled: !Team.busy; text: S.off_markOk; clicked => { Team.mark(i.id); } } }
+            }
+        }
+        if list.content-height > list.height + 0.5px: Bar { x: parent.width - 14px; y: list.y; height: list.height; content: list.content-height; pos: list.content-y; moved(p) => { list.content-y = p; } }
+    }
+}

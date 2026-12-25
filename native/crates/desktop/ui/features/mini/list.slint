@@ -1,0 +1,100 @@
+import { ListView } from "std-widgets.slint";
+import { Bar } from "../../components/bar.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { Picker } from "../../components/picker.slint";
+import { T } from "../../components/text.slint";
+import { Tile } from "../../components/tile.slint";
+import { ItemRow } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Mini } from "state.slint";
+import { S } from "strings.slint";
+
+export component MiniList inherits Rectangle {
+    in property <[ItemRow]> items;
+    in property <string> current;
+    in property <bool> loading;
+    in property <int> version;
+    callback open(string);
+    property <bool> overflow: list.content-height > list.height;
+
+    Picker {
+        x: 8px;
+        y: 10px;
+        width: 124px;
+        height: 36px;
+        text: Mini.kinds[Mini.kind].name;
+        open: Mini.menu == "kind";
+        toggled => { Mini.menu = Mini.menu == "kind" ? "" : "kind"; }
+    }
+    Picker {
+        x: 138px;
+        y: 10px;
+        width: 104px;
+        height: 36px;
+        text: Mini.sorts[Mini.sort].name;
+        open: Mini.menu == "sort";
+        toggled => { Mini.menu = Mini.menu == "sort" ? "" : "sort"; }
+    }
+    list := ListView {
+        x: 0;
+        y: 52px;
+        width: root.width - 1px;
+        height: root.height - 52px;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        property <int> version: root.version;
+        changed version => { self.content-y = 0; }
+        for i[n] in root.items: Rectangle {
+            property <length> head: i.head == "" ? 0px : 31px;
+            height: 50px + self.head + (n == root.items.length - 1 ? 8px : 0px);
+            if i.head != "": T { x: 14px; y: 12px; width: list.width - 28px; text: i.head.to-uppercase(); color: Theme.text-3; font-size: 10.5px; font-weight: 600; letter-spacing: 0.525px; lh: 15.22px; }
+            Rectangle {
+                x: 6px;
+                y: parent.head;
+                width: list.width - (root.overflow ? 17px : 12px);
+                height: 50px;
+                border-radius: 12px;
+                background: i.id == root.current ? Theme.accent-soft : area.has-hover ? Theme.raise : transparent;
+                accessible-role: list-item;
+                accessible-label: i.name;
+                area := TouchArea { mouse-cursor: pointer; clicked => { root.open(i.id); } }
+                Tile { x: 8px; width: 34px; height: 34px; letter: i.letter; tile: i.tile; ink: i.ink; brand: i.brand; picture: i.picture; }
+                HorizontalLayout {
+                    x: 52px;
+                    y: 7px;
+                    width: parent.width - 60px;
+                    height: 19px;
+                    alignment: start;
+                    spacing: 5px;
+                    T { max-width: parent.width - (i.flag == "" ? 0px : 17px); text: i.name; font-weight: 600; }
+                    if i.flag != "": VerticalLayout { alignment: center; Glyph { size: 12px; source: i.flag == "favorite" ? @image-url("../../assets/icons/starFilled.svg") : i.flag == "pending" ? @image-url("../../assets/icons/clock.svg") : @image-url("../../assets/icons/alert.svg"); colorize: Theme.warn; } }
+                }
+                T { x: 52px; y: 26px; width: parent.width - 60px; text: i.sub; color: Theme.text-2; font-size: 11.9px; font-weight: 400; lh: 17px; }
+            }
+        }
+    }
+    if root.overflow: Bar { x: root.width - 11px; y: 52px; height: list.height; content: list.content-height; pos: list.content-y; moved(p) => { list.content-y = p; } }
+    if root.items.length == 0: T {
+        x: 14px;
+        y: 76px;
+        width: root.width - 28px;
+        text: root.loading ? S.common_loading : Mini.query == "" && Mini.folder == 0 && Mini.kind == 0 ? S.mini_empty : S.project_nothingFound;
+        color: Theme.text-2;
+        font-weight: 400;
+        horizontal-alignment: center;
+    }
+    Rectangle { x: root.width - 1px; width: 1px; background: Theme.line; }
+}
+
+export component MiniPlace inherits Rectangle {
+    T { x: 18.75px; y: 14px; width: root.width - 37.5px; text: S.mini_folder; color: Theme.text-2; font-size: 12px; lh: 17.4px; }
+    Picker {
+        x: 18.75px;
+        y: 34px;
+        width: root.width - 37.5px;
+        height: 36px;
+        text: Mini.places[Mini.place].name;
+        open: Mini.menu == "place";
+        toggled => { Mini.menu = Mini.menu == "place" ? "" : "place"; }
+    }
+}

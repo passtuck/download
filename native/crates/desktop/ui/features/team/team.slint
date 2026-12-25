@@ -1,0 +1,89 @@
+import { ScrollView } from "std-widgets.slint";
+import { Bar } from "../../components/bar.slint";
+import { Btn } from "../../components/button.slint";
+import { T, Title } from "../../components/text.slint";
+import { Choice } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Tab } from "../settings/parts.slint";
+import { PlanTab } from "../billing/plan.slint";
+import { Members } from "members.slint";
+import { Roles } from "roles.slint";
+import { TeamSettings } from "settings.slint";
+import { Team } from "state.slint";
+import { S } from "strings.slint";
+
+component Tabs inherits Rectangle {
+    property <int> shown: 2 + (Team.can-settings ? 1 : 0) + (Team.owner ? 1 : 0);
+    property <length> texts: (Team.can-settings ? a.preferred-width : 0px) + b.preferred-width + c.preferred-width + (Team.owner ? d.preferred-width : 0px) + (Team.loaded ? 34px : 0px);
+    property <length> room: root.width - 8px - (root.shown - 1) * 2px;
+    property <int> fit: root.texts + root.shown * 49.75px <= root.room ? 0 : root.texts + root.shown * 26.5px <= root.room ? 1 : root.texts + root.shown * 6px <= root.room ? 2 : 3;
+    height: 44px;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.field;
+    a := T { visible: false; text: S.team_tabSettings; }
+    b := T { visible: false; text: S.team_tabMembers; }
+    c := T { visible: false; text: S.team_tabRoles; }
+    d := T { visible: false; text: S.team_tabPlan; }
+    HorizontalLayout {
+        padding: 4px;
+        spacing: 2px;
+        if Team.can-settings: Tab { fit: root.fit; icon: @image-url("../../assets/icons/settings.svg"); text: S.team_tabSettings; current: Team.tab == "settings"; clicked => { Team.open-tab("settings"); } }
+        Tab { fit: root.fit; icon: @image-url("../../assets/icons/users.svg"); text: S.team_tabMembers; count: Team.active; current: Team.tab == "members"; clicked => { Team.open-tab("members"); } }
+        Tab { fit: root.fit; icon: @image-url("../../assets/icons/shield.svg"); text: S.team_tabRoles; count: Team.roles.length + 1; current: Team.tab == "roles"; clicked => { Team.open-tab("roles"); } }
+        if Team.owner: Tab { fit: root.fit; icon: @image-url("../../assets/icons/card.svg"); text: S.team_tabPlan; current: Team.tab == "plan"; clicked => { Team.open-tab("plan"); } }
+    }
+}
+
+export component TeamPage inherits Rectangle {
+    in property <Choice> team;
+    property <bool> overflow;
+    property <length> room: root.width - (root.overflow ? 10px : 0px);
+    property <length> pad: max(26.25px, (root.room - 1040px) / 2 + 26.25px);
+    property <string> tab: Team.tab;
+    changed tab => { scroll.content-y = 0; }
+    scroll := ScrollView {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        content-width: root.width;
+        content-height: page.height;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        changed content-height => { root.overflow = self.content-height > root.height + 0.5px; }
+        page := Rectangle {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: max(root.height, content.y + content.preferred-height + 26.25px);
+            away := FocusScope { width: 0px; height: 0px; }
+            TouchArea { clicked => { away.focus(); } }
+            Title { x: root.pad; y: 26.25px; width: root.room - 2 * root.pad; text: S.ws_team; font-size: 24px; font-weight: 900; letter-spacing: -0.24px; lh: 34.8px; }
+            T { x: root.pad; y: 62.55px; width: root.room - 2 * root.pad; text: Team.tab == "settings" ? Team.count-text : Team.team-name; color: Theme.text-2; font-size: 12.75px; font-weight: 400; lh: 18.48px; }
+            Tabs { x: root.pad; y: 99.78px; width: root.room - 2 * root.pad; }
+            content := VerticalLayout {
+                x: root.pad;
+                y: 158.78px;
+                width: root.room - 2 * root.pad;
+                height: self.preferred-height;
+                alignment: start;
+                if Team.error != "": VerticalLayout {
+                    padding-bottom: 15px;
+                    Rectangle {
+                        border-radius: 12px;
+                        background: Theme.danger-soft;
+                        HorizontalLayout { padding: 6px; padding-left: 12.75px; Text { text: Team.error; color: Theme.danger; font-size: 13.125px; wrap: word-wrap; } }
+                    }
+                }
+                if !Team.loaded && Team.error == "": T { text: S.common_loading; color: Theme.text-3; font-weight: 400; }
+                if Team.loaded && Team.tab == "settings": TeamSettings { team: root.team; }
+                if Team.loaded && Team.tab == "members": Members { bottom: root.absolute-position.y + root.height; }
+                if Team.loaded && Team.tab == "roles": Roles { }
+                if Team.tab == "plan": PlanTab { narrow: root.width <= 630px; room: root.room - 2 * root.pad; }
+            }
+        }
+    }
+    if page.height > root.height: Bar { x: root.width - 10px; y: 0; height: root.height; content: page.height; pos: scroll.content-y; moved(y) => { scroll.content-y = y; } }
+}

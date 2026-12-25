@@ -1,0 +1,40 @@
+[package]
+name = "passtuck-native"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[features]
+bench = ["dep:png", "passtuck-api/bench"]
+
+[dependencies]
+passtuck-api.workspace = true
+passtuck-core.workspace = true
+arboard.workspace = true
+chrono.workspace = true
+image.workspace = true
+keyring.workspace = true
+i-slint-renderer-software.workspace = true
+qrcode.workspace = true
+resvg.workspace = true
+rfd.workspace = true
+rusty-leveldb.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+slint.workspace = true
+webbrowser.workspace = true
+zeroize.workspace = true
+png = { workspace = true, optional = true }
+
+[target."cfg(windows)".dependencies]
+windows-sys.workspace = true
+
+[build-dependencies]
+serde_json.workspace = true
+slint-build.workspace = true
+
+[target."cfg(windows)".build-dependencies]
+winresource.workspace = true

@@ -1,0 +1,217 @@
+import { Tags, TagHints } from "hints.slint";
+import { ScrollView } from "std-widgets.slint";
+import { Bar } from "../../components/bar.slint";
+import { IconBtn, Btn } from "../../components/button.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { Row, Group, RowIcon } from "../../components/row.slint";
+import { T, Title } from "../../components/text.slint";
+import { Tile } from "../../components/tile.slint";
+import { TypeRow, EditRow, PasskeyRow, Gen, CardView, DraftView } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { CardFace } from "../items/card.slint";
+import { Chip } from "chip.slint";
+import { Generator } from "generator.slint";
+import { Input } from "input.slint";
+import { S } from "strings.slint";
+
+export component Editor inherits Rectangle {
+    in property <DraftView> draft;
+    in property <[TypeRow]> types;
+    in property <[EditRow]> rows;
+    in property <[PasskeyRow]> passkeys;
+    in property <[string]> tags;
+    in property <CardView> card;
+    in property <Gen> gen;
+    in-out property <string> name;
+    in-out property <string> notes;
+    in-out property <string> tag;
+    in property <bool> back;
+    callback cancel;
+    callback save;
+    callback pick-type(string);
+    callback name-edited;
+    callback edited(int);
+    callback toggle(int);
+    callback generate(int);
+    callback gen-changed(Gen);
+    callback gen-use(int);
+    callback add-tag;
+    callback tag-edited;
+    callback drop-tag(int);
+    callback drop-passkey(string);
+    property <bool> overflow;
+    property <length> inner: root.width - (root.overflow ? 10px : 0px);
+    property <bool> wide: root.width > 640px;
+    property <length> left: 18.75px;
+    property <length> right: root.width >= 900px ? 30px : 18.75px;
+    property <length> column: min(root.inner, 1040px) - root.left - root.right;
+    property <length> back-w: root.back ? 47.5px : 0px;
+
+    scroll := ScrollView {
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        content-width: self.visible-width;
+        content-height: page.preferred-height;
+        changed content-y => { Tags.hints = []; }
+        changed content-height => { root.overflow = self.content-height > self.visible-height; }
+        changed visible-height => { root.overflow = self.content-height > self.visible-height; }
+        page := VerticalLayout {
+            alignment: start;
+            padding-top: 22.5px;
+            padding-bottom: 37.5px;
+            padding-left: root.left;
+            padding-right: root.width - root.left - root.column;
+            Rectangle {
+                height: root.wide ? 48px : 99.25px;
+                if root.back: IconBtn { x: 0; y: 7px; icon: @image-url("../../assets/icons/back.svg"); hint: S.common_back; clicked => { root.cancel(); } }
+                Tile { x: root.back-w; y: 0; width: 48px; height: 48px; border-radius: 11px; font: 18px; mark: 14px; letter: root.draft.letter; tile: root.draft.tile; ink: root.draft.ink; brand: root.draft.brand; picture: root.draft.picture; }
+                Title { x: root.back-w + 61.5px; y: 0.95px; width: root.column - self.x; text: root.draft.is-new ? S.item_newTitle : S.item_editTitle; font-size: 19.5px; letter-spacing: -0.195px; lh: 28.27px; }
+                T { x: root.back-w + 61.5px; y: 29.22px; width: root.column - self.x; text: root.draft.kind-label; color: Theme.text-3; font-size: 12.3px; font-weight: 400; lh: 17.83px; }
+                actions := HorizontalLayout {
+                    x: root.wide ? root.column - self.width : 0px;
+                    y: root.wide ? 5px : 59.25px;
+                    width: root.wide ? self.preferred-width : root.column;
+                    height: root.wide ? 38px : 40px;
+                    spacing: 6px;
+                    Btn { min-width: root.wide ? 0px : (root.column - 6px) / 2; height: parent.height; border-radius: root.wide ? 19px : 12px; pad: 13px; text: S.common_cancel; enabled: !root.draft.saving; clicked => { root.cancel(); } }
+                    Btn { min-width: root.wide ? 0px : (root.column - 6px) / 2; height: parent.height; border-radius: root.wide ? 19px : 12px; pad: 13px; primary: true; text: root.draft.saving ? S.common_saving : S.common_save; enabled: !root.draft.saving; clicked => { root.save(); } }
+                }
+            }
+            Rectangle { height: 22.5px; }
+            VerticalLayout {
+                spacing: 11.25px;
+                if root.draft.is-new: Rectangle {
+                    height: chips.preferred-height;
+                    chips := FlexboxLayout {
+                        width: root.column;
+                        flex-wrap: wrap;
+                        spacing: 5.25px;
+                        alignment: start;
+                        for ty in root.types: Chip { text: ty.label; icon: ty.icon; has-icon: true; on: ty.on; clicked => { root.pick-type(ty.id); } }
+                    }
+                }
+                if root.draft.kind == "card": Rectangle { height: face.height; face := CardFace { x: 0; width: min(root.column, 380px); card: root.card; } }
+                Group {
+                    Row {
+                        first: true;
+                        last: true;
+                        lit: name-input.has-focus;
+                        typed: true;
+                        clicked => { name-input.focus(); }
+                        icon: @image-url("../../assets/icons/note.svg");
+                        label: S.item_name;
+                        name-input := Input { label: S.item_name; placeholder: root.draft.name-placeholder; text <=> root.name; edited => { root.name-edited(); } accepted => { root.save(); } }
+                    }
+                }
+                if root.rows.length > 0: Group {
+                    for r[n] in root.rows: VerticalLayout {
+                        Row {
+                            first: n == 0;
+                            last: n == root.rows.length - 1 && r.level == "" && r.warn == "" && !r.generator;
+                            lit: value.has-focus;
+                        typed: true;
+                        clicked => { value.focus(); }
+                            icon: r.icon;
+                            label: r.label;
+                            HorizontalLayout {
+                                spacing: 2.25px;
+                                min-height: r.toggles ? 30px : 26px;
+                                value := Input {
+                                    label: r.label;
+                                    placeholder: r.placeholder;
+                                    mono: r.mono;
+                                    multiline: r.kind == "area";
+                                    need: r.kind == "area" ? max(43px, self.natural) : 26px;
+                                    password: r.toggles && !r.shown;
+                                    number: r.kind == "number";
+                                    to-end: r.kind == "cardNumber" || r.kind == "expiry";
+                                    text <=> r.value;
+                                    edited => { root.edited(n); }
+                                    accepted => { root.save(); }
+                                }
+                                if r.toggles: VerticalLayout { alignment: center; RowIcon { icon: r.shown ? @image-url("../../assets/icons/eyeOff.svg") : @image-url("../../assets/icons/eye.svg"); hint: r.shown ? S.common_hide : S.common_show; clicked => { root.toggle(n); } } }
+                                if r.kind == "password": VerticalLayout { alignment: center; RowIcon { active: r.generator; faded: !r.generator; icon: @image-url("../../assets/icons/wand.svg"); hint: S.gen_generate; clicked => { root.generate(n); } } }
+                            }
+                        }
+                        if r.warn != "": Rectangle { height: 26px; T { x: 43.5px; y: 0; width: parent.width - 52px; text: r.warn; color: Theme.warn; font-size: 11.7px; lh: 17px; } }
+                        if r.level != "": Rectangle {
+                            property <color> tone: r.level == "weak" ? Theme.danger : r.level == "fair" ? Theme.warn : Theme.ok;
+                            property <length> bar: (self.width - 101.5px) / 3;
+                            height: 30.72px;
+                            Rectangle { y: 0; height: 1px; background: Theme.line; }
+                            for b in 3: Rectangle { x: 13.5px + b * (parent.bar + 4px); y: 12.74px; width: parent.bar; height: 4px; border-radius: 2px; background: b < (r.level == "weak" ? 1 : r.level == "fair" ? 2 : 3) ? (r.level == "fair" ? #e6a23c : parent.tone) : Theme.line; }
+                            T { x: parent.width - self.width - 9px; y: 6.25px; text: r.level-text; color: parent.tone; font-size: 11.7px; font-weight: 600; lh: 16.965px; overflow: clip; }
+                        }
+                        if r.generator: Generator { gen: root.gen; changed-to(g) => { root.gen-changed(g); } use => { root.gen-use(n); } }
+                    }
+                }
+                if root.passkeys.length > 0: Group {
+                    for p[n] in root.passkeys: Row {
+                        first: n == 0;
+                        last: n == root.passkeys.length - 1;
+                        icon: @image-url("../../assets/icons/fingerprint.svg");
+                        label: "Passkey";
+                        HorizontalLayout { height: 30px; T { lh: 30px; font-size: 15px; font-weight: 400; horizontal-stretch: 1; text: p.label; } RowIcon { icon: @image-url("../../assets/icons/trash.svg"); hint: S.item_passkeyRemove; clicked => { root.drop-passkey(p.id); } } }
+                    }
+                }
+                if root.draft.passkey-removed: Rectangle {
+                    border-radius: 12px;
+                    background: Theme.warn-soft;
+                    HorizontalLayout { padding: 12px; spacing: 9px; VerticalLayout { Glyph { source: @image-url("../../assets/icons/alert.svg"); colorize: Theme.warn; } } Text { text: S.item_passkeyRemoveWarn; color: Theme.warn; font-size: 12.75px; wrap: word-wrap; line-height-factor: 1.2; } }
+                }
+                Group {
+                    Row {
+                        first: true;
+                        last: true;
+                        lit: notes-input.has-focus;
+                        typed: true;
+                        clicked => { notes-input.focus(); }
+                        icon: @image-url("../../assets/icons/note.svg");
+                        label: S.item_notes;
+                        notes-input := Input { label: S.item_notes; multiline: true; need: max(root.draft.kind == "note" ? 101px : 26px, self.natural); placeholder: root.draft.note-placeholder; text <=> root.notes; }
+                    }
+                }
+                Group {
+                    Row {
+                        first: true;
+                        last: true;
+                        lit: tag-input.has-focus;
+                        typed: true;
+                        clicked => { tag-input.focus(); }
+                        icon: @image-url("../../assets/icons/tag.svg");
+                        label: S.tags_title;
+                        FlexboxLayout {
+                            flex-wrap: wrap;
+                            spacing: 5.25px;
+                            for t[n] in root.tags: Rectangle {
+                                width: tag-text.preferred-width + 33px;
+                                height: 24px;
+                                border-radius: 12px;
+                                background: Theme.accent-soft;
+                                tag-text := T { x: 8.25px; text: "#" + t; color: Theme.accent-text; font-size: 12px; lh: 17.4px; overflow: clip; }
+                                Glyph { x: parent.width - 19px; size: 11px; source: @image-url("../../assets/icons/close.svg"); colorize: Theme.accent-text; }
+                                TouchArea { x: parent.width - 24px; width: 24px; mouse-cursor: pointer; clicked => { root.drop-tag(n); } }
+                            }
+                            tag-input := Input {
+                                min-width: root.tags.length == 0 ? 300px : 120px;
+                                label: S.tags_title;
+                                placeholder: root.tags.length == 0 ? S.tags_placeholder : "";
+                                text <=> root.tag;
+                                function place() { Tags.x = self.absolute-position.x; Tags.y = self.absolute-position.y; }
+                                edited => { self.place(); root.tag-edited(); Tags.look(root.tag); }
+                                arrow(n) => { self.place(); if (Tags.hints.length == 0) { Tags.look(root.tag); } if (Tags.hints.length == 0) { return false; } Tags.step(n); return true; }
+                                accepted => { if (Tags.at >= 0 && Tags.at < Tags.hints.length) { Tags.pick(Tags.hints[Tags.at]); } else if (root.tag == "") { root.save(); } else { root.add-tag(); } }
+                                erase => { if (root.tags.length > 0) { root.drop-tag(root.tags.length - 1); } }
+                                left => { root.add-tag(); Tags.hints = []; }
+                            }
+                        }
+                    }
+                }
+                if root.draft.error != "": Text { text: root.draft.error; color: Theme.danger; font-size: 12.75px; wrap: word-wrap; line-height-factor: 1.2; }
+            }
+        }
+    }
+    if Tags.hints.length > 0: TagHints { x: clamp(Tags.x - root.absolute-position.x - 8px, 8px, root.width - self.width - 8px); y: Tags.y - root.absolute-position.y - self.height - 26px; }
+    if root.overflow: Bar { x: root.width - 10px; height: root.height; content: scroll.content-height; pos: scroll.content-y; moved(p) => { scroll.content-y = p; } }
+    init => { if (root.draft.is-new || true) { name-input.focus(); } }
+}

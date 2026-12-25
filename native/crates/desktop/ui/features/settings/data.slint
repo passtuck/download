@@ -1,0 +1,79 @@
+import { Btn } from "../../components/button.slint";
+import { Field } from "../../components/field.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Import } from "import.slint";
+import { Options } from "options.slint";
+import { Heading, Label, Note, Status, Strength, Tab } from "parts.slint";
+import { Settings } from "state.slint";
+import { S } from "strings.slint";
+
+component Export inherits VerticalLayout {
+    alignment: start;
+    spacing: 13.5px;
+    Note { text: Settings.export-intro; }
+    Options {
+        icons: [@image-url("../../assets/icons/lock.svg"), @image-url("../../assets/icons/note.svg"), @image-url("../../assets/icons/list.svg")];
+        titles: [S.exp_encrypted, S.exp_json, S.exp_csv];
+        texts: [S.exp_encryptedHint, S.exp_jsonHint, S.exp_csvHint];
+        current: Settings.format;
+        picked(n) => { Settings.pick-format(n); }
+    }
+    if Settings.format != 0: Rectangle {
+        min-height: warn.min-height;
+        border-radius: 12px;
+        background: Theme.warn-soft;
+        Glyph { x: 12px; y: 10.75px; size: 18px; source: @image-url("../../assets/icons/alert.svg"); colorize: Theme.warn; }
+        warn := VerticalLayout { padding: 9.75px; padding-left: 39px; padding-right: 12px; Text { text: S.exp_plainWarn; color: Theme.warn; font-size: 12.75px; font-weight: 400; wrap: word-wrap; line-height-factor: 1.198; } }
+    }
+    VerticalLayout {
+        spacing: 16.5px;
+        if Settings.format == 0: VerticalLayout {
+            Label { text: S.exp_filePassword; }
+            Rectangle { height: 6px; }
+            Field { height: 40px; password: true; eye: false; ink: Theme.text; label: S.exp_filePassword; text <=> Settings.next; edited => { Settings.password-edited(); } accepted => { Settings.export(); } }
+            if Settings.strength > 0: VerticalLayout { padding-top: 3px; Strength { } }
+        }
+        if Settings.format == 0: VerticalLayout {
+            spacing: 6px;
+            Label { text: S.auth_repeatPassword; }
+            Field { height: 40px; password: true; eye: false; ink: Theme.text; label: S.auth_repeatPassword; text <=> Settings.repeat; accepted => { Settings.export(); } }
+            Note { text: S.exp_filePasswordHint; }
+        }
+        VerticalLayout {
+            spacing: 6px;
+            Label { text: S.exp_master; }
+            Field { height: 40px; password: true; eye: false; ink: Theme.text; label: S.exp_master; text <=> Settings.current; accepted => { Settings.export(); } }
+            Note { text: S.exp_masterHint; }
+        }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 15px;
+        Btn { pad: 13px; primary: true; has-icon: true; glyph: 15px; icon: @image-url("../../assets/icons/download.svg"); text: Settings.busy ? S.exp_busy : S.exp_run; enabled: !Settings.busy && Settings.current != ""; clicked => { Settings.export(); } }
+        VerticalLayout { alignment: center; Note { text: S.exp_logged; wrap: no-wrap; } }
+    }
+    if Settings.error != "" || Settings.message != "": Status { }
+}
+
+export component Data inherits VerticalLayout {
+    alignment: start;
+    Heading { text: S.set_nav_data; }
+    Rectangle { height: 15px; }
+    Rectangle {
+        height: 44px;
+        border-radius: 14px;
+        border-width: 1px;
+        border-color: Theme.line;
+        background: Theme.field;
+        HorizontalLayout {
+            padding: 4px;
+            spacing: 2px;
+            if Settings.can-import: Tab { preferred-width: 0px; icon: @image-url("../../assets/icons/upload.svg"); text: S.data_import; current: Settings.tab == "import"; clicked => { Settings.open-tab("import"); } }
+            Tab { preferred-width: 0px; icon: @image-url("../../assets/icons/download.svg"); text: S.data_export; current: Settings.tab == "export"; clicked => { Settings.open-tab("export"); } }
+        }
+    }
+    Rectangle { height: 18.75px; }
+    if Settings.tab == "import": Import { }
+    if Settings.tab == "export": Export { }
+}

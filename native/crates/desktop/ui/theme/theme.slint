@@ -1,0 +1,37 @@
+export global Theme {
+    in property <bool> dark: true;
+    out property <color> chrome: root.dark ? #11101c : #f8f7ff;
+    out property <color> panel: root.dark ? #1a1829 : #ffffff;
+    out property <color> raise: root.dark ? #24213a : #fbfaff;
+    out property <color> raise-2: root.dark ? #2d2948 : #f0edff;
+    out property <color> field: root.dark ? #15131f : #ffffff;
+    out property <color> line: root.dark ? #332e4d : #e8e3f8;
+    out property <color> line-strong: root.dark ? #433c64 : #d6cff0;
+    out property <color> text: root.dark ? #f5f2ff : #29253d;
+    out property <color> text-2: root.dark ? #aaa4c5 : #77728f;
+    out property <color> text-3: root.dark ? #77718f : #a9a4c0;
+    out property <color> accent: #5c3efc;
+    out property <color> accent-hover: root.dark ? #4b2ff0 : #6b50ff;
+    out property <color> accent-text: root.dark ? #b8a9ff : #5235e6;
+    out property <color> accent-soft: root.dark ? #7c62ff29 : #5c3efc1a;
+    out property <color> lilac: root.dark ? #9985f2 : #7a63f0;
+    out property <color> danger: root.dark ? #ff8f9c : #d14a5e;
+    out property <color> danger-soft: root.dark ? #ff8f9c1f : #d14a5e17;
+    out property <color> warn: root.dark ? #f3d77b : #a7771c;
+    out property <color> warn-soft: root.dark ? #f3d77b1f : #f3d77b4d;
+    out property <color> ok: root.dark ? #7adcc4 : #24907a;
+    out property <color> ok-soft: root.dark ? #7adcc41f : #7adcc433;
+    out property <color> shadow: root.dark ? #0605108c : #29253d1a;
+}
+
+export global Cards {
+    public pure function a(brand: string) -> color {
+        brand == "visa" ? #14213d : brand == "mastercard" ? #16151c : brand == "maestro" ? #0f2a4a : brand == "amex" ? #0b4f66 : brand == "unionpay" ? #5c0f1f : brand == "jcb" || brand == "discover" ? #1d3b2c : brand == "prostir" ? #0c4a3e : #6b55d6
+    }
+    public pure function b(brand: string) -> color {
+        brand == "visa" ? #2b4fc7 : brand == "mastercard" ? #3b3548 : brand == "maestro" ? #23558f : brand == "amex" ? #1d8fb2 : brand == "unionpay" ? #b3203b : brand == "jcb" || brand == "discover" ? #2f8a5d : brand == "prostir" ? #12876c : #9985f2
+    }
+    public pure function c(brand: string) -> color {
+        brand == "visa" ? #6f8dff : brand == "mastercard" ? #ff8a3d : brand == "maestro" ? #4fb3ff : brand == "amex" ? #9be2f5 : brand == "unionpay" ? #3a7bd5 : brand == "jcb" || brand == "discover" ? #f2b84b : brand == "prostir" ? #ffd54a : #c7bbff
+    }
+}

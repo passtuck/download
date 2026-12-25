@@ -1,0 +1,169 @@
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { TourCard } from "card.slint";
+import { DemoMain, DemoTree } from "demo.slint";
+import { Spot, Tour } from "state.slint";
+
+component Corner inherits Rectangle {
+    in property <length> r;
+    in property <bool> far-x;
+    in property <bool> far-y;
+    in property <color> ink;
+    width: root.r;
+    height: root.r;
+    clip: true;
+    Rectangle { x: root.far-x ? -2 * root.r : -root.r; y: root.far-y ? -2 * root.r : -root.r; width: 4 * root.r; height: 4 * root.r; border-radius: 2 * root.r; border-width: root.r; border-color: root.ink; }
+}
+
+component Dim inherits Rectangle {
+    in property <Spot> hole;
+    property <length> left: round(root.hole.x / 1phx) * 1phx;
+    property <length> top: round(root.hole.y / 1phx) * 1phx;
+    property <length> right: round((root.hole.x + root.hole.w) / 1phx) * 1phx;
+    property <length> bottom: round((root.hole.y + root.hole.h) / 1phx) * 1phx;
+    property <length> r: round(min(14px, min(root.right - root.left, root.bottom - root.top) / 2) / 1phx) * 1phx;
+    property <color> ink: Theme.dark ? #080614bd : #11101c94;
+    Rectangle { x: 0; y: 0; width: 100%; height: root.top; background: root.ink; }
+    Rectangle { x: 0; y: root.bottom; width: 100%; height: root.height - root.bottom; background: root.ink; }
+    Rectangle { x: 0; y: root.top; width: root.left; height: root.bottom - root.top; background: root.ink; }
+    Rectangle { x: root.right; y: root.top; width: root.width - root.right; height: root.bottom - root.top; background: root.ink; }
+    if root.r > 0px: Corner { x: root.left; y: root.top; r: root.r; ink: root.ink; far-x: false; far-y: false; }
+    if root.r > 0px: Corner { x: root.right - root.r; y: root.top; r: root.r; ink: root.ink; far-x: true; far-y: false; }
+    if root.r > 0px: Corner { x: root.left; y: root.bottom - root.r; r: root.r; ink: root.ink; far-x: false; far-y: true; }
+    if root.r > 0px: Corner { x: root.right - root.r; y: root.bottom - root.r; r: root.r; ink: root.ink; far-x: true; far-y: true; }
+}
+
+component Ring inherits Rectangle {
+    property <color> ink: Tour.warn ? Theme.warn : Theme.lilac;
+    property <float> wave: 0;
+    property <float> swing: (1 - cos(root.wave * 360deg)) / 2;
+    property <length> grow: 3px + 4px * root.swing;
+    animate wave { duration: 5400ms; }
+    init => { root.wave = 3; }
+    opacity: 1 - 0.45 * root.swing;
+    for n in 5: Rectangle {
+        property <length> far: root.grow + (n + 1) * 2.4px;
+        x: -self.far;
+        y: -self.far;
+        width: root.width + 2 * self.far;
+        height: root.height + 2 * self.far;
+        border-radius: 14px + self.far;
+        border-width: 2.4px;
+        border-color: root.ink.with-alpha(0.22 - n * 0.042);
+    }
+    Rectangle { x: -root.grow; y: -root.grow; width: root.width + 2 * root.grow; height: root.height + 2 * root.grow; border-radius: 14px + root.grow; border-width: 2px; border-color: root.ink; }
+}
+
+component Cursor inherits Rectangle {
+    property <int> ring: Tour.ring;
+    property <bool> rippling;
+    width: 26px;
+    height: 26px;
+    changed ring => { root.rippling = false; root.rippling = true; }
+    if root.rippling: Rectangle {
+        property <float> go: 0;
+        property <length> size: 38px * (0.25 + 1.25 * self.go);
+        animate go { duration: 550ms; easing: cubic-bezier(0.2, 0.7, 0.2, 1); }
+        init => { self.go = 1; }
+        x: 4px - self.size / 2;
+        y: 4px - self.size / 2;
+        width: self.size;
+        height: self.size;
+        border-radius: self.size / 2;
+        border-width: 2.5px;
+        border-color: #cae433;
+        opacity: 1 - self.go;
+        Timer { interval: 560ms; running: true; triggered => { root.rippling = false; } }
+    }
+    Image { x: 0; y: 0; width: Tour.down ? 21.3px : 26px; height: self.width * 1.25; source: @image-url("../../assets/tour/cursor.svg"); }
+    if Tour.key != "": Rectangle { x: 22px; y: -20px; width: key.preferred-width + 16px; height: 22px; border-radius: 6px; border-width: 1px; border-color: Theme.line-strong; background: Theme.raise-2; key := T { x: 8px; text: Tour.key; font-size: 11px; font-weight: 600; lh: 16px; overflow: clip; } }
+    if Tour.chip != "": Rectangle { x: 20px; y: 22px; width: chip.preferred-width + 25.5px; height: 30.9px; border-radius: 15.45px; background: Theme.accent; chip := T { x: 12.75px; text: Tour.chip; color: white; font-size: 12px; font-weight: 600; lh: 17.4px; overflow: clip; } }
+}
+
+export component TourLayer inherits Rectangle {
+    in property <length> side;
+    in property <length> footer;
+    in property <length> promo;
+    in property <length> plan;
+    in property <int> rows;
+    in property <length> tree-top;
+    in property <bool> single;
+    property <length> foot: root.height - root.footer - 9px;
+    property <length> tree-h: root.height - 40px - root.footer - 64px;
+    property <length> main-w: root.width - root.side - 10px;
+    property <length> list-w: root.single ? root.main-w : clamp(root.main-w * 0.36, 260px, 600px);
+    property <bool> listed: !root.single || Tour.side == "";
+    property <length> px: root.side + 1px;
+    property <length> column: min(root.main-w - (root.single ? 0px : root.list-w), 1040px) - 18.75px - (root.main-w - (root.single ? 0px : root.list-w) >= 900px ? 30px : 18.75px);
+    property <length> dx: root.px + (root.single ? 0px : root.list-w);
+    property <bool> wide: root.main-w - (root.single ? 0px : root.list-w) > 640px;
+    property <length> up: root.wide ? 51.25px : 0px;
+    property <length> demo-h: Tour.group != "" ? 107.25px : max(1, Tour.tree.length) * 33px + 6px;
+    property <length> anchor: 89px + max(0px, min(Tour.tree-end + root.tree-top, root.tree-h - 107.25px));
+    property <Spot> none: { x: root.width / 2, y: root.height / 2, w: 0px, h: 0px };
+
+    pure function spot(n: string) -> Spot {
+        if (n == "org") { return { x: 9px, y: root.foot, w: root.side - 18px, h: 32px }; }
+        if (n == "nav") { return { x: 9px, y: root.foot + (Tour.nav + 1) * 33px, w: root.side - 18px, h: 32px }; }
+        if (n == "account") { return { x: 9px, y: root.foot + 39px + root.promo + root.rows * 33px, w: root.side - 18px, h: 51.5px }; }
+        if (n == "lock") { return { x: root.side - 43px, y: root.foot + 47.5px + root.promo + root.plan / 2 + root.rows * 33px, w: 34px, h: 34px }; }
+        if (n == "search") { return { x: 9px, y: 45.25px, w: root.side - 18px, h: 34px }; }
+        if (n == "favorites") { return { x: 9px, y: 123.5px + root.tree-top, w: root.side - 18px, h: 32px }; }
+        if (n == "new-folder") { return { x: root.side - 35px, y: 92.75px + root.tree-top, w: 26px, h: 26px }; }
+        if (n == "tree") { return { x: 9px, y: 89px, w: root.side - 18px, h: root.tree-h - 1.5px }; }
+        if (n == "f1") { return { x: 9px, y: root.anchor, w: root.side - 18px, h: 32px }; }
+        if (n == "f2") { return { x: 9px, y: root.anchor + 33px, w: root.side - 18px, h: 32px }; }
+        if (n == "page") { return Tour.page; }
+        if (n == "guard") { return Tour.guard; }
+        if (n == "detail") { return Tour.side == "" ? root.none : { x: root.dx, y: 41px, w: root.width - 9px - root.dx, h: root.height - 50px }; }
+        if (n == "eye") { return { x: root.dx + 18.75px + root.column - 72.25px, y: 341.98px - root.up, w: 30px, h: 30px }; }
+        if (n == "copy") { return { x: root.dx + 18.75px + root.column - 40px, y: 341.98px - root.up, w: 30px, h: 30px }; }
+        if (n == "star") { return !root.wide ? { x: root.dx + 18.75px, y: 122.75px, w: 117.41px, h: 40px } : { x: root.dx + 18.75px + root.column - 208px, y: 70.5px, w: 34px, h: 34px }; }
+        if (n == "pop-row") { return { x: root.side + 36px, y: 225.75px, w: 286px, h: 28px }; }
+        if (n == "pop-copy") { return { x: root.side + 283px, y: 154.75px, w: 34px, h: 34px }; }
+        if (n == "move" && !root.listed) { return { x: 9px, y: 89px, w: root.side - 18px, h: root.tree-h }; }
+        if (n == "move") { return { x: 9px, y: 41px, w: root.px + root.list-w - 9px, h: root.height - 50px }; }
+        if (n == "head") {
+            if (Tour.pop != "") { return { x: root.px, y: 41px, w: max(root.listed ? root.list-w - 1px : 0px, 338px), h: (Tour.pop == "access" ? 169.75px : 138.72px) + 58px }; }
+            return root.listed ? { x: root.px, y: 41px, w: root.list-w - 1px, h: 51.25px } : root.none;
+        }
+        if (n == "list" && root.listed) { return { x: root.px, y: 41px, w: root.list-w, h: root.height - 50px }; }
+        if (n == "access") { return { x: root.px + root.list-w - 120.25px, y: 54.5px, w: 34px, h: 34px }; }
+        if (n == "request") { return { x: root.px + root.list-w - 84px, y: 54.5px, w: 34px, h: 34px }; }
+        if (n == "new-item") { return { x: root.px + 18.75px, y: 142.75px, w: root.list-w - 38.5px, h: 38px }; }
+        if (n == "e0") { return { x: root.px + 15px, y: 190.5px, w: root.list-w - 30px, h: 51.42px }; }
+        if (n == "e1") { return { x: root.px + 15px, y: 241.92px, w: root.list-w - 30px, h: 51.42px }; }
+        if (n == "e2") { return { x: root.px + 15px, y: 293.34px, w: root.list-w - 30px, h: 51.42px }; }
+        root.none
+    }
+    pure function framed(s: Spot) -> Spot {
+        if (s.w <= 0px || s.h <= 0px) { return root.none; }
+        { x: max(s.x - 6px, 4px), y: max(s.y - 6px, 4px), w: min(s.x + s.w + 6px, root.width - 4px) - max(s.x - 6px, 4px), h: min(s.y + s.h + 6px, root.height - 4px) - max(s.y - 6px, 4px) }
+    }
+    property <Spot> hole: root.framed(root.spot(Tour.target));
+    property <Spot> aim: root.spot(Tour.goal);
+
+    TouchArea { y: 40px; height: root.height - 40px; clicked => { Tour.hurry(); } scroll-event(e) => { accept } }
+    if Tour.tree-shown: Rectangle { x: 9px; y: 89px; width: root.side - 18px; height: root.tree-h; clip: true; DemoTree { x: 0; y: root.anchor - 89px; width: parent.width; } }
+    if Tour.main-shown: DemoMain { x: root.side; y: 40px; width: root.main-w + 2px; height: root.height - 48px; single: root.single; list-w: root.list-w; }
+    if Tour.main-shown || Tour.tree-shown: TouchArea { y: 40px; height: root.height - 40px; clicked => { Tour.hurry(); } scroll-event(e) => { accept } }
+    dim := Rectangle {
+        property <length> left: root.hole.x;
+        property <length> top: root.hole.y;
+        property <length> wide: root.hole.w;
+        property <length> tall: root.hole.h;
+        animate left, top, wide, tall { duration: 450ms; easing: cubic-bezier(0.2, 0.7, 0.2, 1); }
+        Dim { width: 100%; height: 100%; hole: { x: dim.left, y: dim.top, w: dim.wide, h: dim.tall }; }
+    }
+    if root.hole.w > 0px && Tour.flip: Ring { x: dim.left; y: dim.top; width: dim.wide; height: dim.tall; }
+    if root.hole.w > 0px && !Tour.flip: Ring { x: dim.left; y: dim.top; width: dim.wide; height: dim.tall; }
+    if root.hole.w > 0px: TouchArea { x: root.hole.x; y: root.hole.y; width: root.hole.w; height: root.hole.h; mouse-cursor: pointer; clicked => { if (!Tour.typed) { Tour.hurry(); } else if (Tour.last) { Tour.finish(); } else { Tour.next(); } } }
+    if Tour.flip: TourCard { hole: root.hole; room-w: root.width; room-h: root.height; }
+    if !Tour.flip: TourCard { hole: root.hole; room-w: root.width; room-h: root.height; }
+    Cursor {
+        x: root.aim.x + min(root.aim.w / 2, 60px) - 4px;
+        y: root.aim.y + root.aim.h / 2 - 3px;
+        opacity: Tour.cursor ? 1 : 0;
+        animate x, y { duration: Tour.goal-time; easing: cubic-bezier(0.45, 0, 0.2, 1); }
+    }
+}

@@ -1,0 +1,49 @@
+import { Theme } from "../theme/theme.slint";
+import { IconBtn } from "button.slint";
+import { Glyph } from "glyph.slint";
+import { T } from "text.slint";
+
+export component Row inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> clickable;
+    in property <bool> lit;
+    in property <bool> typed;
+    in property <bool> first;
+    in property <bool> last;
+    out property <bool> has-hover: area.has-hover;
+    callback clicked;
+    border-top-left-radius: root.first ? 15px : 0px;
+    border-top-right-radius: self.border-top-left-radius;
+    border-bottom-left-radius: root.last ? 15px : 0px;
+    border-bottom-right-radius: self.border-bottom-left-radius;
+    background: root.lit || (root.clickable && area.has-hover) ? Theme.raise-2 : transparent;
+    area := TouchArea { enabled: root.clickable || root.typed; mouse-cursor: root.clickable ? pointer : root.typed ? MouseCursor.text : default; clicked => { root.clicked(); } }
+    if !root.first: Rectangle { y: 0; height: 1px; background: Theme.line; }
+    VerticalLayout {
+        padding-top: root.first ? 9px : 10px;
+        padding-bottom: 9px;
+        padding-right: 9px;
+        padding-left: 13.5px;
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout { alignment: center; Glyph { source: root.icon; } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 1.5px;
+                T { text: root.label; color: Theme.text-3; font-size: 11.1px; lh: 16.08px; }
+                @children
+            }
+        }
+    }
+}
+
+export component Group inherits Rectangle {
+    background: Theme.raise;
+    border-width: 1px;
+    border-color: Theme.line;
+    border-radius: 16px;
+    VerticalLayout { padding: 1px; @children }
+}
+
+export component RowIcon inherits IconBtn { size: 30px; glyph: 16px; faded: true; }

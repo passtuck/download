@@ -1,0 +1,89 @@
+import { Theme } from "../theme/theme.slint";
+import { IconBtn } from "button.slint";
+import { Glyph } from "glyph.slint";
+import { T } from "text.slint";
+
+export component Field inherits Rectangle {
+    in property <string> label;
+    in property <string> placeholder;
+    in property <bool> password;
+    in property <bool> eye: true;
+    in property <bool> mono;
+    in property <string> show;
+    in property <color> ink: Theme.text-2;
+    in property <string> hide;
+    in-out property <string> text <=> input.text;
+    property <bool> shown;
+    callback accepted;
+    callback edited;
+    callback left;
+    public function leave() { input.clear-focus(); }
+    forward-focus: input;
+    height: 42px;
+    if input.has-focus: Rectangle { x: -3px; y: -3px; width: root.width + 6px; height: root.height + 6px; border-radius: 17px; background: Theme.accent-soft; drop-shadow-blur: 12px; drop-shadow-color: Theme.lilac.with-alpha(0.18); }
+    Rectangle { border-radius: 14px; background: Theme.field; border-width: 1px; border-color: input.has-focus ? Theme.lilac : Theme.line; }
+    Rectangle {
+        x: 14.5px;
+        width: root.width - (root.password && root.eye ? 54px : 29px);
+        clip: true;
+        if input.text == "" && root.placeholder != "": T { width: 100%; text: root.placeholder; color: Theme.text-3; font-size: input.font-size; letter-spacing: input.letter-spacing; font-weight: 400; }
+        input := TextInput {
+            width: 100%;
+            height: 100%;
+            single-line: true;
+            color: root.ink;
+            font-family: root.mono ? "JetBrains Mono" : "Inter";
+            font-size: root.mono ? 11.04px : 13.5px;
+            letter-spacing: root.mono ? 0.3312px : 0px;
+            font-weight: root.ink == Theme.text ? 400 : 500;
+            vertical-alignment: center;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: white;
+            input-type: root.password && !root.shown ? InputType.password : InputType.text;
+            accessible-role: text-input;
+            accessible-label: root.label;
+            accepted => { root.accepted(); }
+            edited => { root.edited(); }
+            changed has-focus => { if (!self.has-focus) { root.left(); } }
+        }
+    }
+    if root.password && root.eye: IconBtn { x: root.width - 39px; plain: true; glyph: 16px; icon: root.shown ? @image-url("../assets/icons/eyeOff.svg") : @image-url("../assets/icons/eye.svg"); hint: root.shown ? root.hide : root.show; clicked => { root.shown = !root.shown; } }
+}
+
+export component Search inherits Rectangle {
+    in property <string> placeholder;
+    in property <length> icon-x: 10.5px;
+    in property <length> icon-size: 18px;
+    in property <length> text-x: 36.25px;
+    in property <length> font: 13.5px;
+    in property <length> right: 11px;
+    in-out property <string> text <=> input.text;
+    callback edited;
+    callback cancelled;
+    forward-focus: input;
+    height: 34px;
+    if input.has-focus: Rectangle { x: -3px; y: -3px; width: root.width + 6px; height: root.height + 6px; border-radius: 15px; background: Theme.accent-soft; }
+    Rectangle { border-radius: 12px; background: Theme.field; border-width: 1px; border-color: input.has-focus ? Theme.accent-text : Theme.line; }
+    TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }
+    Glyph { x: root.icon-x + 1px; source: @image-url("../assets/icons/search.svg"); size: root.icon-size; }
+    Rectangle {
+        x: root.text-x;
+        width: root.width - root.text-x - root.right;
+        clip: true;
+        if input.text == "": T { width: 100%; text: root.placeholder; color: Theme.text-3; font-size: root.font; font-weight: 400; }
+        input := TextInput {
+            width: 100%;
+            height: 100%;
+            single-line: true;
+            color: Theme.text;
+            font-size: root.font;
+            vertical-alignment: center;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: white;
+            accessible-role: text-input;
+            accessible-label: root.placeholder;
+            edited => { root.edited(); }
+            key-pressed(e) => { if (e.text == Key.Escape) { root.cancelled(); return accept; } reject }
+        }
+    }
+}

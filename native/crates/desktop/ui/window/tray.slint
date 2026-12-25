@@ -1,0 +1,25 @@
+export component Tray inherits SystemTrayIcon {
+    in property <string> about;
+    in property <string> open-text;
+    in property <string> full-text;
+    in property <string> quit-text;
+    in property <string> update-text;
+    in property <bool> updates;
+    in property <bool> can-update;
+    callback open;
+    callback update;
+    callback full;
+    callback quit;
+    icon: @image-url("../assets/images/app.png");
+    tooltip: root.about;
+    title: "Passtuck";
+    clicked => { root.open(); }
+    Menu {
+        MenuItem { title: root.open-text; activated => { root.open(); } }
+        MenuItem { title: root.full-text; activated => { root.full(); } }
+        MenuSeparator { }
+        if root.updates: MenuItem { title: root.update-text; enabled: root.can-update; activated => { root.update(); } }
+        if root.updates: MenuSeparator { }
+        MenuItem { title: root.quit-text; activated => { root.quit(); } }
+    }
+}

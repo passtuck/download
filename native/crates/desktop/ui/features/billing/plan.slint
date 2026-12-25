@@ -1,0 +1,243 @@
+import { Btn } from "../../components/button.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Billing, PlanCard } from "state.slint";
+import { S } from "strings.slint";
+
+component Caption inherits T { color: Theme.text-2; font-size: 11.7px; font-weight: 600; letter-spacing: 0.468px; lh: 16.97px; }
+
+component Hint inherits Text { color: Theme.text-2; font-size: 12.6px; font-weight: 400; wrap: word-wrap; line-height-factor: 1.198; }
+
+component Box inherits Rectangle { background: Theme.raise; border-width: 1px; border-color: Theme.line; border-radius: 20px; }
+
+component Period inherits Rectangle {
+    in property <string> text;
+    in property <string> saving;
+    in property <bool> on;
+    callback clicked;
+    width: label.preferred-width + 28.5px + (root.saving == "" ? 0px : save.width + 6px);
+    height: 32px;
+    border-radius: 16px;
+    background: root.on ? Theme.accent : transparent;
+    accessible-role: radio-button;
+    accessible-label: root.text;
+    accessible-checked: root.on;
+    accessible-action-default => { root.clicked(); }
+    label := T { x: 14.25px; text: root.text; color: root.on ? white : area.has-hover ? Theme.text : Theme.text-2; overflow: clip; }
+    save := Rectangle {
+        visible: root.saving != "";
+        x: root.width - 14.25px - self.width;
+        width: percent.preferred-width + 12px;
+        height: 17.64px;
+        border-radius: 8.82px;
+        background: root.on ? #ffffff33 : Theme.ok-soft;
+        percent := T { x: 6px; y: 1px; text: root.saving; color: root.on ? white : Theme.ok; font-size: 10.8px; font-weight: 700; lh: 15.66px; overflow: clip; }
+    }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component Point inherits Rectangle {
+    in property <string> text;
+    height: 18.7px;
+    Glyph { x: 0; y: 2.35px; size: 14px; source: @image-url("../../assets/icons/check.svg"); colorize: Theme.accent-text; }
+    T { x: 20.75px; y: 0; width: root.width - 20.75px; text: root.text; color: Theme.text-2; font-size: 12.9px; lh: 18.7px; }
+}
+
+component Plan inherits Rectangle {
+    in property <PlanCard> card;
+    callback clicked;
+    property <length> room: root.width - 36.5px;
+    height: 213.89px;
+    accessible-role: radio-button;
+    accessible-label: root.card.name;
+    accessible-checked: root.card.on;
+    accessible-action-default => { root.clicked(); }
+    if root.card.on: Rectangle { x: -1px; y: -1px; width: root.width + 2px; height: root.height + 2px; border-radius: 21px; background: Theme.accent; drop-shadow-blur: 10px; drop-shadow-color: Theme.lilac.with-alpha(0.35); }
+    Box { border-color: root.card.on ? Theme.accent : area.has-hover ? Theme.line-strong : Theme.line; }
+    if root.card.on: Rectangle { x: 1px; y: 1px; width: root.width - 2px; height: root.height - 2px; border-radius: 19px; background: @linear-gradient(180deg, Theme.accent-soft 0%, Theme.accent-soft.with-alpha(0) 70%); }
+    T { x: 18.25px; y: 17.5px; width: root.room - (root.card.mine ? tag.width : 18px) - 7.5px; text: root.card.name; font-size: 16.2px; font-weight: 700; lh: 23.49px; }
+    if !root.card.mine: Rectangle { x: root.width - 36.25px; y: 20.24px; width: 18px; height: 18px; border-radius: 9px; border-width: root.card.on ? 5px : 2px; border-color: root.card.on ? Theme.accent : Theme.line-strong; background: root.card.on ? white : transparent; }
+    tag := Rectangle {
+        visible: root.card.mine;
+        x: root.width - 18.25px - self.width;
+        y: 19.42px;
+        width: tag-text.preferred-width + 16px;
+        height: 19.64px;
+        border-radius: 9.82px;
+        background: Theme.accent-soft;
+        tag-text := T { x: 8px; y: 2px; text: S.bill_yours; color: Theme.accent-text; font-size: 10.8px; font-weight: 600; lh: 15.66px; overflow: clip; }
+    }
+    price := T { x: 18.25px; y: 51.5px; text: root.card.price; font-size: 24.75px; font-weight: 800; letter-spacing: -0.2475px; lh: 27.22px; overflow: clip; }
+    T { x: 18.25px + price.preferred-width + 4.5px; y: 61.5px; text: S.bill_per_month; color: Theme.text-2; font-size: 12.75px; letter-spacing: -0.2475px; lh: 15px; overflow: clip; }
+    T { x: 18.25px; y: 83.95px; width: root.room; text: root.card.bill; color: Theme.text-2; font-size: 12.3px; lh: 17.83px; }
+    Rectangle { x: 18.25px; y: 116.03px; width: root.room; height: 1px; background: Theme.line; }
+    Point { x: 18.25px; y: 128.28px; width: root.room; text: root.card.members; }
+    Point { x: 18.25px; y: 152.24px; width: root.room; text: root.card.totp; }
+    Point { x: 18.25px; y: 176.19px; width: root.room; text: root.card.log; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component Step inherits Rectangle {
+    in property <image> icon;
+    in property <string> hint;
+    in property <bool> enabled;
+    callback clicked;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: area.has-hover && root.enabled ? Theme.raise-2 : transparent;
+    accessible-role: button;
+    accessible-label: root.hint;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    Glyph { size: 16px; source: root.icon; colorize: root.enabled ? Theme.text : Theme.text-3; }
+    area := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component Seats inherits Box {
+    height: max(74.5px, words.preferred-height + 32px);
+    words := VerticalLayout {
+        x: 18.25px;
+        y: 16px;
+        width: root.width - 36.5px - 142.75px;
+        height: self.preferred-height;
+        spacing: 4.5px;
+        Caption { text: S.bill_extraSeats.to-uppercase(); }
+        Hint { text: Billing.seats-hint; }
+    }
+    Rectangle {
+        x: root.width - 148.25px;
+        width: 130px;
+        height: 40px;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.line;
+        background: Theme.field;
+        Step { x: 1px; icon: @image-url("../../assets/icons/minus.svg"); hint: S.bill_fewer; enabled: Billing.seats > 0 && !Billing.busy; clicked => { Billing.step(-1); } }
+        TextInput {
+            x: 39px;
+            width: 52px;
+            height: 100%;
+            text <=> Billing.seats-text;
+            single-line: true;
+            read-only: Billing.busy;
+            input-type: InputType.number;
+            color: Theme.text;
+            font-size: 15px;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: white;
+            accessible-role: text-input;
+            accessible-label: S.bill_extraSeats;
+            edited => { Billing.seats-edited(); }
+        }
+        Step { x: 91px; icon: @image-url("../../assets/icons/plus.svg"); hint: S.bill_more; enabled: Billing.seats < 1000 && !Billing.busy; clicked => { Billing.step(1); } }
+    }
+}
+
+component Summary inherits Box {
+    height: rows.preferred-height;
+    rows := VerticalLayout {
+        padding: 18.25px;
+        spacing: 11.25px;
+        Caption { text: S.bill_summary.to-uppercase(); }
+        VerticalLayout {
+            spacing: 6.75px;
+            for l in Billing.lines: Rectangle {
+                height: 19.56px;
+                sum := T { x: parent.width - self.width; text: l.sum; color: l.good ? Theme.ok : Theme.text; font-size: 13.5px; font-weight: 400; lh: 19.56px; overflow: clip; }
+                T { x: 0; width: parent.width - sum.preferred-width - 11.25px; text: l.name; color: l.good ? Theme.ok : Theme.text-2; font-size: 13.5px; font-weight: 400; lh: 19.56px; }
+            }
+        }
+        Rectangle {
+            height: 39px;
+            Rectangle { y: 0; height: 1px; background: Theme.line; }
+            all := T { x: parent.width - self.width; y: 12.25px; text: Billing.total; font-size: 24px; font-weight: 800; lh: 26.4px; overflow: clip; }
+            T { x: 0; y: 17.25px; width: parent.width - all.preferred-width - 11.25px; text: Billing.yearly ? S.bill_perYear : S.bill_perMonth; font-size: 15px; font-weight: 600; lh: 21.75px; }
+        }
+        VerticalLayout { if Billing.note != "": Hint { text: Billing.note; } }
+        if Billing.no-stack: Hint { text: S.bill_noStack; }
+        Btn { primary: true; text: Billing.live ? (Billing.same ? S.bill_sameAsNow : S.bill_changeApply) : S.bill_pay; arrow: !Billing.live; enabled: !Billing.busy && !(Billing.live && Billing.same); clicked => { Billing.apply(); } }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 5.25px;
+            height: 17.39px;
+            VerticalLayout { alignment: center; Glyph { size: 14px; source: @image-url("../../assets/icons/lock.svg"); colorize: Theme.text-2; } }
+            T { text: Billing.secure; color: Theme.text-2; font-size: 12px; font-weight: 400; lh: 17.39px; overflow: clip; }
+        }
+        Text { text: Billing.fine; color: Theme.text-3; font-size: 11.25px; font-weight: 400; wrap: word-wrap; horizontal-alignment: center; line-height-factor: 1.198; }
+    }
+}
+
+component Current inherits Box {
+    property <bool> stacked: title.preferred-width + buttons.preferred-width + 51.5px > root.width;
+    height: words.preferred-height + 32px + (root.stacked ? 49.25px : 0px);
+    words := VerticalLayout {
+        x: 18.25px;
+        y: 16px;
+        width: root.stacked ? root.width - 36.5px : root.width - buttons.preferred-width - 51.5px;
+        height: self.preferred-height;
+        spacing: 3px;
+        Caption { text: S.bill_current.to-uppercase(); }
+        title := T { text: Billing.current; font-size: 15.3px; font-weight: 700; lh: 22.17px; }
+        if Billing.current-note != "": Hint { text: Billing.current-note; color: Billing.current-warn ? Theme.warn : Theme.text-2; }
+    }
+    buttons := HorizontalLayout {
+        x: root.stacked ? 18.25px : root.width - self.width - 18.25px;
+        y: root.stacked ? root.height - 54px : (root.height - 38px) / 2;
+        width: self.preferred-width;
+        height: 38px;
+        spacing: 7.5px;
+        Btn { pad: 13px; has-icon: true; glyph: 16px; icon: @image-url("../../assets/icons/card.svg"); text: S.bill_cards; enabled: !Billing.busy; clicked => { Billing.portal(); } }
+        if Billing.ending: Btn { pad: 13px; primary: true; text: S.bill_resume; enabled: !Billing.busy; clicked => { Billing.resume(); } }
+        if !Billing.ending: Btn { pad: 13px; tint: Theme.danger; text: S.bill_cancel; enabled: !Billing.busy; clicked => { Billing.cancel(); } }
+    }
+}
+
+export component PlanTab inherits VerticalLayout {
+    in property <bool> narrow;
+    in property <length> room;
+    property <length> main: root.narrow ? root.room : root.room - 338.75px;
+    spacing: 18.75px;
+    alignment: start;
+    if !Billing.ready: T { text: S.common_loading; color: Theme.text-3; font-weight: 400; }
+    if Billing.ready && Billing.live: Current { }
+    if Billing.ready: Rectangle {
+        height: root.narrow ? left.preferred-height + 18.75px + summary.height : max(left.preferred-height, summary.height);
+        left := VerticalLayout {
+            x: 0;
+            y: 0;
+            width: root.main;
+            height: self.preferred-height;
+            spacing: 15px;
+            VerticalLayout {
+                spacing: 12.75px;
+                Rectangle {
+                    height: 40px;
+                    Caption { x: 0; text: (Billing.live ? S.bill_changeHead : S.bill_choose).to-uppercase(); }
+                    Rectangle {
+                        x: parent.width - self.width;
+                        width: month.width + year.width + 8px;
+                        height: 40px;
+                        border-radius: 20px;
+                        border-width: 1px;
+                        border-color: Theme.line;
+                        background: Theme.field;
+                        month := Period { x: 4px; text: S.bill_monthly; on: !Billing.yearly; clicked => { Billing.pick-period(0); } }
+                        year := Period { x: 4px + month.width; text: S.bill_yearly; saving: Billing.saving; on: Billing.yearly; clicked => { Billing.pick-period(1); } }
+                    }
+                }
+                Rectangle {
+                    height: 213.89px;
+                    Plan { x: 0; width: (parent.width - 11.25px) / 2; card: Billing.first; clicked => { Billing.pick-plan(0); } }
+                    Plan { x: (parent.width + 11.25px) / 2; width: (parent.width - 11.25px) / 2; card: Billing.second; clicked => { Billing.pick-plan(1); } }
+                }
+            }
+            if Billing.with-seats: Seats { }
+        }
+        summary := Summary { x: root.narrow ? 0px : parent.width - 320px; y: root.narrow ? left.preferred-height + 18.75px : 0px; width: root.narrow ? parent.width : 320px; }
+    }
+}

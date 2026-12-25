@@ -1,0 +1,89 @@
+import { Glyph } from "../../components/glyph.slint";
+import { T } from "../../components/text.slint";
+import { Picture } from "../../components/tile.slint";
+import { Theme } from "../../theme/theme.slint";
+
+export component Card inherits Rectangle {
+    in property <length> gap: 9px;
+    background: Theme.raise;
+    border-width: 1px;
+    border-color: Theme.line;
+    border-radius: 16px;
+    VerticalLayout {
+        alignment: start;
+        padding: 17.5px;
+        padding-top: 16px;
+        padding-bottom: 16px;
+        spacing: root.gap;
+        @children
+    }
+}
+
+export component CardTitle inherits T { color: Theme.text-2; font-size: 12px; font-weight: 600; lh: 17.39px; }
+
+export component Small inherits T { color: Theme.text-2; font-size: 11.7px; font-weight: 400; lh: 16.97px; }
+
+export component Badge inherits Rectangle {
+    in property <string> text;
+    in property <color> ink: Theme.text-2;
+    in property <color> back: transparent;
+    width: label.preferred-width + 18.5px;
+    height: 22.14px;
+    border-radius: 11.07px;
+    border-width: root.back == transparent ? 1px : 0px;
+    border-color: Theme.line;
+    background: root.back;
+    label := T { x: 9.25px; y: 3.25px; text: root.text; color: root.ink; font-size: 10.8px; lh: 15.66px; overflow: clip; }
+}
+
+export component Line inherits Rectangle {
+    in property <bool> first;
+    property <length> lines: words.preferred-height - (root.first ? 0px : 1px);
+    height: (root.lines > 45px ? root.lines - 1.3px : 37.97px) + (root.first ? 18.75px : 19.75px);
+    if !root.first: Rectangle { y: 0; height: 1px; background: Theme.line; }
+    words := HorizontalLayout {
+        padding-top: root.first ? 0px : 1px;
+        padding-left: 1.5px;
+        padding-right: 1.5px;
+        spacing: 11.25px;
+        @children
+    }
+}
+
+export component Words inherits VerticalLayout {
+    in property <string> title;
+    in property <string> mark;
+    in property <string> info;
+    in property <color> ink: Theme.text;
+    in property <bool> wraps;
+    horizontal-stretch: 1;
+    alignment: center;
+    if root.wraps: Text { text: root.title; color: root.ink; font-size: 15px; wrap: word-wrap; line-height-factor: 1.198; }
+    if !root.wraps: Rectangle {
+        height: 21.75px;
+        name := T { x: 0; width: min(self.preferred-width, parent.width - (root.mark == "" ? 0px : mark.preferred-width + 4px)); text: root.title; color: root.ink; font-size: 15px; font-weight: 400; lh: 21.75px; }
+        mark := T { x: name.width + 4px; y: 3px; text: root.mark; color: Theme.text-2; font-size: 11.7px; font-weight: 400; lh: 16.97px; overflow: clip; }
+    }
+    Small { text: root.info; }
+}
+
+export component RoleDot inherits Rectangle {
+    in property <bool> owner;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: root.owner ? Theme.warn-soft : Theme.accent-soft;
+    Glyph { size: 15px; source: root.owner ? @image-url("../../assets/icons/shield.svg") : @image-url("../../assets/icons/users.svg"); colorize: root.owner ? Theme.warn : Theme.accent-text; }
+}
+
+export component Face inherits Rectangle {
+    in property <string> letter;
+    in property <string> picture;
+    in property <length> side: 32px;
+    width: root.side;
+    height: root.side;
+    border-radius: root.side / 2;
+    background: Theme.raise-2;
+    if !shot.shown: T { width: 100%; text: root.letter; color: Theme.text-2; font-size: root.side > 30px ? 13px : 12px; font-weight: 600; horizontal-alignment: center; overflow: clip; }
+    shot := Picture { picture: root.picture; side: root.side; round: root.side / 2; }
+}

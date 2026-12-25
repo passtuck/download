@@ -1,0 +1,24 @@
+import { SmallBtn } from "../../components/callout.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Offline } from "state.slint";
+import { S } from "strings.slint";
+
+export component OfflineBar inherits Rectangle {
+    property <color> ink: Offline.back ? Theme.ok : Theme.warn;
+    height: line.preferred-height;
+    border-radius: 12px;
+    background: Offline.back ? Theme.ok-soft : Theme.warn-soft;
+    accessible-role: text;
+    accessible-label: words.text;
+    line := HorizontalLayout {
+        padding-top: 7.5px;
+        padding-bottom: 7.5px;
+        padding-left: 12.75px;
+        padding-right: 12.75px;
+        spacing: 9px;
+        VerticalLayout { alignment: center; Glyph { size: 16px; source: Offline.back ? @image-url("../../assets/icons/check.svg") : @image-url("../../assets/icons/offline.svg"); colorize: root.ink; } }
+        words := Text { horizontal-stretch: 1; min-height: 19.03px; vertical-alignment: center; text: Offline.back ? S.offline_back : S.offline_bar; color: root.ink; font-size: 13.125px; wrap: word-wrap; line-height-factor: 1.198; }
+        if Offline.back: SmallBtn { text: S.auth_signIn; clicked => { Offline.sign-in(); } }
+    }
+}

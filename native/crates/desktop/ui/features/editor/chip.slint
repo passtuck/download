@@ -1,0 +1,23 @@
+import { Glyph } from "../../components/glyph.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <bool> on;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-checked: root.on;
+    width: label.preferred-width + 23px + (root.has-icon ? 19.25px : 0px);
+    height: 30px;
+    border-radius: 15px;
+    border-width: root.on ? 0px : 1px;
+    border-color: area.has-hover ? Theme.line-strong : Theme.line;
+    background: root.on ? Theme.accent-soft : transparent;
+    if root.has-icon: Glyph { x: 11.5px; size: 14px; source: root.icon; colorize: root.on ? Theme.accent-text : Theme.text-2; }
+    label := T { x: root.has-icon ? 30.75px : 11.5px; text: root.text; font-size: 12px; lh: 17.4px; overflow: clip; color: root.on ? Theme.accent-text : area.has-hover ? Theme.text : Theme.text-2; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}

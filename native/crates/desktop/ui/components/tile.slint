@@ -1,0 +1,64 @@
+import { Theme, Cards } from "../theme/theme.slint";
+import { Glyph } from "glyph.slint";
+import { T } from "text.slint";
+
+export global Pictures {
+    in property <int> version;
+    in property <bool> icons: true;
+    pure callback get(string, int, int, int) -> image;
+}
+
+export component Picture inherits Rectangle {
+    in property <string> picture;
+    in property <length> side;
+    in property <length> round;
+    out property <bool> shown: root.picture != "" && picture.source.width > 0;
+    picture := Image {
+        width: self.source.width * 1phx;
+        height: self.source.height * 1phx;
+        source: root.picture == "" ? @image-url("") : Pictures.get(root.picture, Math.round(root.side / 1phx), Math.round(root.round / 1phx), Pictures.version);
+    }
+}
+
+export component Brand inherits Rectangle {
+    in property <string> brand;
+    in property <length> h: 10px;
+    property <bool> drawn: root.brand == "visa" || root.brand == "amex" || root.brand == "mastercard" || root.brand == "maestro";
+    width: root.drawn ? root.h * (root.brand == "visa" ? 64 / 22 : root.brand == "amex" ? 54 / 22 : 40 / 26) : label.preferred-width;
+    height: root.h;
+    if root.drawn: Image {
+        width: 100%;
+        height: 100%;
+        source: root.brand == "visa" ? @image-url("../assets/brands/visa.svg") : root.brand == "amex" ? @image-url("../assets/brands/amex.svg") : root.brand == "maestro" ? @image-url("../assets/brands/maestro.svg") : @image-url("../assets/brands/mastercard.svg");
+    }
+    label := Text {
+        visible: !root.drawn;
+        text: root.brand == "unionpay" ? "UnionPay" : root.brand == "jcb" ? "JCB" : root.brand == "discover" ? "Discover" : root.brand == "prostir" ? "ПРОСТІР" : "";
+        color: white;
+        font-weight: 700;
+        font-size: root.h > 20px ? 14px : 7px;
+    }
+}
+
+export component Tile inherits Rectangle {
+    in property <string> letter;
+    in property <color> tile;
+    in property <color> ink;
+    in property <string> brand;
+    in property <length> font: 13.5px;
+    in property <length> mark: 10px;
+    in property <string> picture;
+    in property <bool> photo;
+    in property <length> glyph: root.width > 40px ? 24px : 16px;
+    property <bool> plain: root.brand == "folder" || root.brand == "upload";
+    property <bool> icon: !root.photo && Pictures.icons && root.brand == "" && shot.shown;
+    border-radius: 12px;
+    background: root.photo && shot.shown ? Theme.raise-2 : root.icon ? white : root.plain ? Theme.accent-soft : root.brand == "" ? root.tile : @linear-gradient(135deg, Cards.a(root.brand) 0%, Cards.b(root.brand) 100%);
+    border-width: root.icon ? 1px : root.brand == "" || root.plain ? 0px : 1px;
+    border-color: root.icon ? #00000014 : #ffffff1f;
+    if root.plain: Glyph { source: root.brand == "folder" ? @image-url("../assets/icons/folder.svg") : @image-url("../assets/icons/upload.svg"); size: root.glyph; colorize: Theme.accent-text; }
+    if root.brand == "" && !(root.photo && shot.shown) && !root.icon: T { width: 100%; text: root.letter; color: root.ink; font-size: root.font; font-weight: 600; horizontal-alignment: center; lh: root.height; overflow: clip; }
+    if root.brand == "other": Glyph { source: @image-url("../assets/icons/card.svg"); size: root.width > 40px ? 22px : root.width > 20px ? 16px : 11px; colorize: white; }
+    if root.brand != "" && root.brand != "other" && !root.plain: Brand { brand: root.brand; h: root.mark; }
+    shot := Picture { visible: root.photo || root.icon; picture: root.photo || (Pictures.icons && root.brand == "") ? root.picture : ""; side: root.photo ? root.width : root.width * 0.6; round: root.photo ? root.border-radius : 0px; }
+}

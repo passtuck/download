@@ -1,0 +1,57 @@
+import { Glyph } from "../../components/glyph.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { BadgeRow, Sharing } from "state.slint";
+import { S } from "strings.slint";
+
+component Badge inherits Rectangle {
+    in property <bool> closed;
+    in property <bool> hover;
+    height: 22px;
+    border-radius: 11px;
+    border-width: root.closed ? 0px : 1px;
+    border-color: root.hover ? Theme.line-strong : Theme.line;
+    background: root.closed ? Theme.accent-soft : Theme.raise;
+}
+
+component Name inherits T { font-size: 10.8px; lh: 15.66px; }
+
+component Named inherits Badge {
+    in property <BadgeRow> badge;
+    in property <length> most;
+    in property <bool> wide;
+    property <length> extra: root.wide && root.badge.perms != "" ? rest.preferred-width + 4.5px : 0px;
+    width: min(root.most, name.preferred-width + root.extra + 17px);
+    name := Name { x: 8.5px; y: 3.17px; width: min(self.preferred-width, root.width - 17px); text: root.badge.name; font-weight: 600; }
+    rest := Name { visible: root.extra > 0px && self.width > 8px; x: name.x + name.width + 4.5px; y: 3.17px; width: max(0px, root.width - self.x - 8.5px); text: root.badge.perms; color: Theme.text-2; font-weight: 400; }
+}
+
+export component Badges inherits Rectangle {
+    in property <bool> restricted;
+    in property <bool> can-open;
+    callback clicked;
+    out property <length> wanted: max(22px, flow.preferred-height);
+    height: root.wanted;
+    flow := FlexboxLayout {
+        x: 0;
+        y: 0;
+        width: root.width;
+        flex-wrap: wrap;
+        spacing: 4.5px;
+        alignment: start;
+        Badge {
+            closed: root.restricted;
+            hover: area.has-hover;
+            width: label.preferred-width + 33.5px;
+            Glyph { x: 8.5px; size: 12px; source: root.restricted ? @image-url("../../assets/icons/lock.svg") : @image-url("../../assets/icons/users.svg"); colorize: root.restricted ? Theme.accent-text : Theme.text-2; }
+            label := Name { x: 25px; y: 3.17px; text: root.restricted ? S.access_selected : S.access_everyone; color: root.restricted ? Theme.accent-text : Theme.text-2; font-weight: root.restricted ? 600 : 400; overflow: clip; }
+        }
+        for b in Sharing.badges: Named { badge: b; most: root.width; wide: root.width > 360px; hover: area.has-hover; }
+        if Sharing.hidden > 0: Badge {
+            width: more.preferred-width + 17px;
+            hover: area.has-hover;
+            more := Name { x: 8.5px; y: 3.17px; text: "+" + Sharing.hidden; color: Theme.text-2; font-weight: 400; overflow: clip; }
+        }
+    }
+    area := TouchArea { enabled: root.can-open; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}

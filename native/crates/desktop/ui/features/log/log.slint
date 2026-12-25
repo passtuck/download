@@ -1,0 +1,171 @@
+import { ListView } from "std-widgets.slint";
+import { Bar } from "../../components/bar.slint";
+import { Btn, Link } from "../../components/button.slint";
+import { Calendar, DateField } from "../../components/calendar.slint";
+import { Indent } from "../../components/callout.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { PickList, SmallPicker } from "../../components/picker.slint";
+import { T, Title } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Log, LogKind, LogRow } from "state.slint";
+import { S } from "strings.slint";
+
+component Head inherits Rectangle {
+    in property <string> open;
+    in property <length> inner;
+    callback toggle(string, length, length);
+    property <length> filters-y: Log.plan-note == "" ? 99.78px : 82.53px + note.preferred-height + 18.75px;
+    property <length> w: root.inner < 310px ? root.inner : 220px;
+    property <bool> filtered: Log.person > 0 || Log.action > 0 || Log.period > 0;
+    pure function next-x(x: length, w: length, wanted: length) -> length { x + w + 7.5px + wanted <= root.inner ? x + w + 7.5px : 0px }
+    property <length> b-x: root.next-x(0px, root.w, root.w);
+    property <length> b-y: root.b-x > 0px ? 0px : 45.5px;
+    property <length> c-x: root.next-x(root.b-x, root.w, root.w);
+    property <length> c-y: root.b-y + (root.c-x > 0px ? 0px : 45.5px);
+    property <length> d-x: Log.custom ? root.next-x(root.c-x, root.w, 324.75px) : root.c-x;
+    property <length> d-y: root.c-y + (!Log.custom || root.d-x > 0px ? 0px : 45.5px);
+    property <length> e-x: Log.custom ? root.next-x(root.d-x, 324.75px, again.preferred-width) : root.next-x(root.c-x, root.w, again.preferred-width);
+    property <length> e-y: root.d-y + (root.e-x > 0px ? 0px : Log.custom ? 41.5px : 45.5px);
+    property <length> filters-h: !root.filtered ? root.c-y + 38px : max(root.c-y + 38px, Log.custom ? root.d-y + 34px : 0px, root.e-y + 28px);
+    height: root.filters-y + root.filters-h + 15px + (Log.error == "" ? 0px : banner.preferred-height + 15px);
+    again := T { visible: false; text: S.logf_reset; overflow: clip; }
+    Title { x: 0; y: 26.25px; width: parent.width; text: S.ws_log; font-size: 24px; font-weight: 900; letter-spacing: -0.24px; lh: 34.8px; }
+    T { x: 0; y: 62.55px; width: parent.width; text: S.log_subtitle; color: Theme.text-2; font-size: 12.75px; font-weight: 400; lh: 18.48px; }
+    note := Text { x: 0; y: 82.53px; width: parent.width; text: Log.plan-note; color: Theme.text-2; font-size: 11.7px; wrap: word-wrap; line-height-factor: 1.198; }
+    Rectangle {
+        y: root.filters-y;
+        height: root.filters-h;
+        who := SmallPicker { x: 0; y: 0; width: root.w; text: Log.people[Log.person].name; open: root.open == "person"; clicked => { root.toggle("person", self.absolute-position.x, self.absolute-position.y); } }
+        what := SmallPicker { x: root.b-x; y: root.b-y; width: root.w; text: Log.actions[Log.action].name; open: root.open == "action"; clicked => { root.toggle("action", self.absolute-position.x, self.absolute-position.y); } }
+        when := SmallPicker { x: root.c-x; y: root.c-y; width: root.w; text: Log.periods[Log.period].name; open: root.open == "period"; clicked => { root.toggle("period", self.absolute-position.x, self.absolute-position.y); } }
+        if Log.custom: Rectangle {
+            x: root.d-x;
+            y: root.d-y;
+            width: 324.75px;
+            height: 34px;
+            start := DateField { x: 0; label: S.logf_from; text: Log.from; open: root.open == "from"; clicked => { root.toggle("from", self.absolute-position.x, self.absolute-position.y); } }
+            T { x: 156px; text: "—"; color: Theme.text-2; font-size: 12.75px; font-weight: 400; lh: 18.48px; overflow: clip; }
+            end := DateField { x: 174.75px; label: S.logf_to; text: Log.to; open: root.open == "to"; clicked => { root.toggle("to", self.absolute-position.x, self.absolute-position.y); } }
+        }
+        if root.filtered: Link { x: root.e-x + 3.75px; y: root.e-y + 9.5px - (Log.custom ? 2px : 0px); text: S.logf_reset; font: 13.125px; lh: 19.03px; clicked => { Log.reset(); } }
+    }
+    banner := Rectangle {
+        visible: Log.error != "";
+        y: root.height - self.preferred-height - 15px;
+        height: self.preferred-height;
+        border-radius: 12px;
+        background: Theme.danger-soft;
+        VerticalLayout { padding: 6px; padding-left: 12.75px; Text { text: Log.error; color: Theme.danger; font-size: 13.125px; wrap: word-wrap; } }
+    }
+    if Log.loaded: Rectangle {
+        y: root.height;
+        height: 16px;
+        clip: true;
+        Rectangle { y: 0; height: 50px; border-radius: 16px; border-width: 1px; border-color: Theme.line; background: Theme.raise; }
+    }
+}
+
+component Entry inherits Rectangle {
+    in property <LogRow> entry;
+    property <length> top: root.entry.first ? 9px : 10px;
+    property <length> cap: root.entry.first ? 16px : 0px;
+    property <length> lines: round(body.preferred-height / 21.75px) * 21.75px;
+    property <length> notes: round(info.preferred-height / 16.97px) * 16.97px;
+    height: root.cap + root.top + root.lines + root.notes + 9px;
+    Rectangle { y: root.cap; height: root.height - root.cap; background: Theme.raise; }
+    Rectangle { x: 0; y: root.cap; width: 1px; height: root.height - root.cap; background: Theme.line; }
+    Rectangle { x: parent.width - 1px; y: root.cap; width: 1px; height: root.height - root.cap; background: Theme.line; }
+    if !root.entry.first: Rectangle { x: 17.5px; y: 0; width: parent.width - 35px; height: 1px; background: Theme.line; }
+    Glyph { x: 19px; y: root.cap + root.top + (root.lines + root.notes - 18px) / 2; size: 18px; source: root.entry.icon; colorize: root.entry.bright ? Theme.accent-text : Theme.text-3; }
+    Rectangle {
+        x: 48.25px;
+        y: root.cap + root.top;
+        width: root.width - 67.25px;
+        height: root.height - self.y;
+        property <string> gap: Indent.of(min(name.preferred-width, self.width) * 51 / space.preferred-width);
+        space := Text { visible: false; text: Indent.of(50); font-size: 15px; }
+        name := Text { x: 0; y: 0; width: min(self.preferred-width, parent.width); text: root.entry.who; color: Theme.text; font-size: 15px; font-weight: 600; line-height-factor: 1.198; overflow: elide; }
+        body := Text { x: 0; y: 0; width: 100%; text: parent.gap + root.entry.text + root.entry.approved; color: root.entry.approved == "" ? Theme.text : Theme.text-2; font-size: 15px; wrap: word-wrap; line-height-factor: 1.198; }
+        if root.entry.approved != "": Text { x: 0; y: 0; width: 100%; text: parent.gap + root.entry.text; color: Theme.text; font-size: 15px; wrap: word-wrap; line-height-factor: 1.198; }
+        info := Text { x: 0; y: root.lines + 1px; width: 100%; text: root.entry.info; color: Theme.text-2; font-size: 11.7px; wrap: word-wrap; line-height-factor: 1.198; }
+    }
+}
+
+component End inherits Rectangle {
+    in property <bool> empty;
+    property <length> top: root.empty ? 16px : 0px;
+    property <length> inside: root.empty ? 18.48px : Log.more ? 47px : 0px;
+    height: !Log.loaded ? 60px : root.top + root.inside + 16px + 26.25px;
+    if !Log.loaded && Log.error == "": T { x: 0; y: 0; text: S.common_loading; color: Theme.text-3; font-weight: 400; }
+    if Log.loaded: Rectangle {
+        y: root.top;
+        height: root.inside + 16px;
+        clip: true;
+        Rectangle { y: -50px; height: parent.height + 50px; border-radius: 16px; border-width: 1px; border-color: Theme.line; background: Theme.raise; }
+    }
+    if Log.loaded && root.empty: T { x: 17.5px; y: 16px; width: parent.width - 35px; text: Log.person > 0 || Log.action > 0 || Log.period > 0 ? S.logf_empty : S.log_empty; color: Theme.text-2; font-size: 12.75px; font-weight: 400; lh: 18.48px; }
+    if Log.loaded && !root.empty && Log.more: Btn { x: 17.5px; y: 9px; width: parent.width - 35px; enabled: !Log.busy; text: S.log_more; clicked => { Log.show-more(); } }
+}
+
+export component LogPage inherits Rectangle {
+    property <length> open-x;
+    property <length> open-y;
+    property <bool> overflow: list.content-height > list.height + 0.5px;
+    property <length> left: max(0px, (root.width - 820px) / 2) + 26.25px;
+    property <length> inner: min(root.width, 820px) - 52.5px - (root.overflow ? 10px : 0px);
+    property <bool> dates: Log.menu == "from" || Log.menu == "to";
+
+    function show(id: string, x: length, y: length) {
+        keys.focus();
+        root.open-x = x - root.absolute-position.x;
+        root.open-y = y - root.absolute-position.y;
+        if (Log.menu == id) {
+            Log.menu = "";
+        } else {
+            if (id == "from" || id == "to") { Log.calendar(id); }
+            Log.menu = id;
+        }
+    }
+
+    keys := FocusScope { width: 0; height: 0; }
+    list := ListView {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        for r[n] in Log.rows: Rectangle {
+            height: lines.preferred-height;
+            lines := VerticalLayout {
+                x: root.left;
+                y: 0;
+                width: root.inner;
+                height: self.preferred-height;
+                if r.kind == LogKind.head: Head { inner: root.inner; open: Log.menu; toggle(id, x, y) => { root.show(id, x, y); } }
+                if r.kind == LogKind.entry: Entry { entry: r; }
+                if r.kind == LogKind.end: End { empty: r.first; }
+            }
+        }
+    }
+    if root.overflow: Bar { x: root.width - 10px; y: 0; height: root.height; content: list.content-height; pos: list.content-y; moved(p) => { list.content-y = p; } }
+    if Log.menu != "": TouchArea { clicked => { Log.menu = ""; } }
+    if Log.menu != "" && !root.dates: PickList {
+        x: root.open-x;
+        y: root.open-y + 42px + self.height > root.height - 8px && root.open-y > self.height ? root.open-y - 4px - self.height : root.open-y + 42px;
+        width: root.inner < 310px ? root.inner : 220px;
+        options: Log.menu == "person" ? Log.people : Log.menu == "action" ? Log.actions : Log.periods;
+        current: Log.menu == "person" ? Log.person : Log.menu == "action" ? Log.action : Log.period;
+        picked(n) => { Log.pick(Log.menu, n); Log.menu = ""; }
+    }
+    if root.dates: Calendar {
+        x: root.open-x;
+        y: root.open-y + 38px;
+        title: Log.month;
+        names: Log.weekdays;
+        days: Log.days;
+        turn(by) => { Log.turn(by); }
+        pick(n) => { Log.pick-day(n); Log.menu = ""; }
+        clear => { Log.clear-day(); Log.menu = ""; }
+    }
+}

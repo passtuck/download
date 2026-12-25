@@ -1,0 +1,34 @@
+import { Choice } from "../../models.slint";
+import { PermRow } from "../team/state.slint";
+
+export struct GrantRow { id: string, name: string, role: bool, letter: string, picture: string, info: string, side: string, inherited: bool, perms: [PermRow] }
+export struct BadgeRow { name: string, perms: string }
+
+export global Sharing {
+    in-out property <string> menu;
+    in property <bool> shown;
+    in property <string> title;
+    in property <bool> loaded;
+    in property <bool> busy;
+    in property <bool> closed;
+    in property <bool> parent-closed;
+    in property <string> hint;
+    in property <string> error;
+    in property <[GrantRow]> rows;
+    in property <[PermRow]> sample;
+    in property <[Choice]> options;
+    in property <int> groups;
+    in-out property <int> choice: -1;
+    in property <bool> person;
+    in property <[Choice]> durations;
+    in-out property <int> duration;
+    in property <[BadgeRow]> badges;
+    in property <int> hidden;
+    callback open;
+    callback close;
+    callback restrict(bool);
+    callback perm(int, string);
+    callback revoke(int);
+    callback pick(int);
+    callback add;
+}

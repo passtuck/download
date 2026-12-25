@@ -1,0 +1,51 @@
+import { Drag } from "state.slint";
+
+export component Grip inherits TouchArea {
+    in property <bool> can-drag;
+    in property <string> kind;
+    in property <string> id;
+    in property <string> from;
+    in property <length> wide: self.width;
+    callback chosen(bool, bool);
+    property <bool> held;
+    property <bool> used;
+    property <bool> control;
+    property <bool> shift;
+    property <length> from-x;
+    property <length> from-y;
+    mouse-cursor: !(self.held && Drag.on) ? MouseCursor.pointer : Drag.target == "" ? MouseCursor.no-drop : MouseCursor.move;
+    function follow() {
+        Drag.x = self.absolute-position.x + self.mouse-x;
+        Drag.y = self.absolute-position.y + self.mouse-y;
+    }
+    pointer-event(e) => {
+        if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+            self.held = true;
+            self.used = false;
+            self.control = e.modifiers.control;
+            self.shift = e.modifiers.shift;
+            self.from-x = self.mouse-x;
+            self.from-y = self.mouse-y;
+        }
+        if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left) {
+            if (self.held && Drag.on) { Drag.drop(); }
+            self.held = false;
+        }
+        if (e.kind == PointerEventKind.cancel) {
+            if (self.held && Drag.on) { Drag.cancel(); }
+            self.held = false;
+        }
+    }
+    moved => {
+        if (self.held && self.can-drag && !self.used && (abs(self.mouse-x - self.from-x) > 4px || abs(self.mouse-y - self.from-y) > 4px)) {
+            self.used = true;
+            Drag.grab-x = self.from-x;
+            Drag.grab-y = self.from-y;
+            Drag.width = self.wide;
+            self.follow();
+            Drag.start(self.kind, self.id, self.from);
+        }
+        if (self.held && Drag.on) { self.follow(); }
+    }
+    clicked => { if (!self.used) { self.chosen(self.control, self.shift); } }
+}

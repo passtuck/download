@@ -1,0 +1,115 @@
+import { ScrollView } from "std-widgets.slint";
+import { Bar } from "../../components/bar.slint";
+import { T, Title } from "../../components/text.slint";
+import { Picture } from "../../components/tile.slint";
+import { NavRow } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Appearance } from "appearance.slint";
+import { Data } from "data.slint";
+import { Desktop } from "desktop.slint";
+import { NavBtn } from "parts.slint";
+import { Profile } from "profile.slint";
+import { Security } from "security.slint";
+import { Tour } from "../tour/state.slint";
+import { Settings } from "state.slint";
+import { S } from "strings.slint";
+
+export component SettingsPage inherits Rectangle {
+    in property <string> account;
+    in property <string> letter;
+    in property <string> photo;
+    in property <string> team;
+    in property <string> locale;
+    in property <string> soon-title;
+    in property <string> soon-text;
+    in property <string> soon-action;
+    callback set-locale(string);
+    callback browse;
+    property <[NavRow]> main: [
+        { id: "profile", label: S.set_nav_profile, icon: @image-url("../../assets/icons/user.svg") },
+        { id: "security", label: S.set_nav_security, icon: @image-url("../../assets/icons/shield.svg") },
+        { id: "appearance", label: S.set_nav_appearance, icon: @image-url("../../assets/icons/layout.svg") },
+        { id: "desktop", label: S.set_nav_desktop, icon: @image-url("../../assets/icons/monitor.svg") },
+    ];
+    property <length> pad: max(26.25px, (root.width - 1040px) / 2 + 26.25px);
+    property <length> inner: root.width - 2 * root.pad;
+    property <bool> stacked: root.inner <= 620px;
+    property <length> side: clamp(root.inner * 0.27, 190px, 236px);
+    property <length> gap: clamp(root.inner * 0.03, 18.75px, 30px);
+    property <length> column: root.stacked ? root.inner : root.inner - root.side - root.gap;
+    property <string> section: Settings.section;
+    changed section => { scroll.content-y = 0; }
+    scroll := ScrollView {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        content-width: root.width;
+        content-height: page.height;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        page := Rectangle {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: max(root.height, content.y + content.preferred-height + 26.25px);
+            Rectangle { x: root.pad; y: 26.25px; width: 48px; height: 48px; border-radius: 24px; background: Theme.raise-2; if !head.shown: Text { text: root.letter; color: Theme.text-2; font-size: 20px; font-weight: 600; } head := Picture { picture: root.photo; side: 48px; round: 24px; } }
+            Title { x: root.pad + 60.75px; y: 27.2px; width: root.inner - 60.75px; text: root.account; font-size: 18px; font-weight: 900; letter-spacing: -0.18px; lh: 26.1px; }
+            T { x: root.pad + 60.75px; y: 54.8px; width: root.inner - 60.75px; text: S.set_personal; color: Theme.text-2; font-size: 12.75px; font-weight: 400; lh: 18.49px; }
+            if !root.stacked: VerticalLayout {
+                x: root.pad;
+                y: 96.75px;
+                width: root.side;
+                height: self.preferred-height;
+                spacing: 2px;
+                for n in root.main: NavBtn { icon: n.icon; text: n.label; current: Settings.section == n.id; clicked => { Settings.open(n.id); } }
+                Rectangle {
+                    height: 45.81px;
+                    Rectangle { y: 13.5px; height: 1px; background: Theme.line; }
+                    T { x: 9px; y: 25.75px; width: parent.width - 18px; text: root.team; color: Theme.text-3; font-size: 11.25px; font-weight: 600; lh: 16.31px; }
+                }
+                NavBtn { icon: @image-url("../../assets/icons/upload.svg"); text: S.set_nav_data; current: Settings.section == "data"; clicked => { Settings.open("data"); } }
+                Rectangle { height: 31.31px; T { x: 11.25px; y: 15px; width: parent.width - 22.5px; text: Settings.version; color: Theme.text-3; font-size: 11.25px; font-weight: 400; lh: 16.31px; } }
+            }
+            if root.stacked: nav := FlexboxLayout {
+                x: root.pad;
+                y: 96.75px;
+                width: root.inner;
+                height: 78px;
+                flex-wrap: wrap;
+                spacing: 4px;
+                for n in root.main: NavBtn { inline: true; min-width: self.preferred-width; icon: n.icon; text: n.label; current: Settings.section == n.id; clicked => { Settings.open(n.id); } }
+                NavBtn { inline: true; min-width: self.preferred-width; icon: @image-url("../../assets/icons/upload.svg"); text: S.set_nav_data; current: Settings.section == "data"; clicked => { Settings.open("data"); } }
+            }
+            if root.stacked: Rectangle { x: root.pad; y: 180.75px; width: root.inner; height: 1px; background: Theme.line; }
+            Rectangle {
+                width: 0;
+                height: 0;
+                property <length> left: content.absolute-position.x;
+                property <length> top: content.absolute-position.y;
+                property <length> wide: content.width;
+                property <length> tall: content.height;
+                property <length> over: Tour.target == "guard" ? Tour.guard.y + Tour.guard.h + 20px - root.absolute-position.y - root.height : 0px;
+                function measure() { Tour.page = { x: self.left, y: self.top, w: self.wide, h: self.tall }; }
+                init => { self.measure(); }
+                changed left => { self.measure(); }
+                changed top => { self.measure(); }
+                changed wide => { self.measure(); }
+                changed tall => { self.measure(); }
+                changed over => { if (self.over > 0px) { scroll.content-y -= self.over; } }
+            }
+            content := VerticalLayout {
+                x: root.stacked ? root.pad : root.pad + root.side + root.gap;
+                y: root.stacked ? 196.75px : 96.75px;
+                width: root.column;
+                height: self.preferred-height;
+                if Settings.section == "profile": Profile { account: root.account; letter: root.letter; photo: root.photo; locale: root.locale; set-locale(l) => { root.set-locale(l); } }
+                if Settings.section == "security": Security { }
+                if Settings.section == "appearance": Appearance { }
+                if Settings.section == "data": Data { }
+                if Settings.section == "desktop": Desktop { }
+            }
+        }
+    }
+    if page.height > root.height: Bar { x: root.width - 10px; y: 0; height: root.height; content: page.height; pos: scroll.content-y; moved(y) => { scroll.content-y = y; } }
+}

@@ -1,0 +1,46 @@
+import { Glyph } from "../../components/glyph.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Heading, Label, Sub, Toggle } from "parts.slint";
+import { Settings } from "state.slint";
+import { S } from "strings.slint";
+
+component Shot inherits Rectangle {
+    in property <image> source;
+    in property <string> text;
+    in property <bool> current;
+    in property <bool> help;
+    callback clicked;
+    accessible-role: radio-button;
+    accessible-label: root.text;
+    accessible-checked: root.current;
+    accessible-action-default => { root.clicked(); }
+    width: 150px;
+    height: 119.95px;
+    if !root.current: Rectangle { x: -1px; y: -1px; width: 152px; height: 95.75px; border-radius: 10px; background: area.has-hover ? Theme.accent : Theme.line-strong; }
+    if root.current: Rectangle { x: -4px; y: -4px; width: 158px; height: 101.75px; border-radius: 13px; background: Theme.accent; }
+    if root.current: Rectangle { x: -2px; y: -2px; width: 154px; height: 97.75px; border-radius: 11px; background: Theme.panel; }
+    Image { x: 0; y: 0; width: 150px; height: 93.75px; source: root.source; }
+    name := T { x: (root.width - self.preferred-width - (root.help ? 17.5px : 0px)) / 2; y: 101.25px; text: root.text; color: root.current ? Theme.text : Theme.text-2; font-size: 12.9px; font-weight: root.current ? 700 : 400; lh: 18.7px; overflow: clip; }
+    if root.help: Glyph { x: name.x + name.preferred-width + 4.5px; y: 104.1px; size: 13px; source: @image-url("../../assets/icons/help.svg"); }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component Appearance inherits VerticalLayout {
+    alignment: start;
+    Heading { text: S.set_nav_appearance; }
+    Rectangle { height: 15px; }
+    Label { text: S.set_theme; }
+    Rectangle { height: 6px; }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 15px;
+        Shot { source: @image-url("../../assets/images/theme-system.svg"); text: S.set_theme_system; help: true; current: Settings.theme != "dark" && Settings.theme != "light"; clicked => { Settings.pick-theme("system"); } }
+        Shot { source: @image-url("../../assets/images/theme-dark.svg"); text: S.set_theme_dark; current: Settings.theme == "dark"; clicked => { Settings.pick-theme("dark"); } }
+        Shot { source: @image-url("../../assets/images/theme-light.svg"); text: S.set_theme_light; current: Settings.theme == "light"; clicked => { Settings.pick-theme("light"); } }
+    }
+    Rectangle { height: 15px; }
+    Sub { text: S.set_display; }
+    Rectangle { height: 15px; }
+    Toggle { title: S.set_siteIcons; hint: S.set_siteIconsHint; checked: Settings.site-icons; clicked => { Settings.switch("icons"); } }
+}

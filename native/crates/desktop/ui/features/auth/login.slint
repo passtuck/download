@@ -1,0 +1,219 @@
+import { Btn, Link } from "../../components/button.slint";
+import { Notice } from "../../components/notice.slint";
+import { Field } from "../../components/field.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { T } from "../../components/text.slint";
+import { Tile } from "../../components/tile.slint";
+import { Theme } from "../../theme/theme.slint";
+import { AccountPicker } from "picker.slint";
+import { LanguagePicker } from "language.slint";
+import { RecoverCard } from "recover.slint";
+import { Offline } from "../offline/state.slint";
+import { Accounts, Recover } from "state.slint";
+import { S } from "strings.slint";
+
+component Code inherits Rectangle {
+    in property <string> label;
+    in property <string> hint;
+    in property <bool> hidden;
+    in-out property <string> text <=> input.text;
+    callback edited;
+    callback accepted;
+    height: 54px;
+    border-radius: 14px;
+    background: Theme.field;
+    border-width: 1px;
+    border-color: Theme.lilac;
+    init => { input.focus(); }
+    Rectangle { x: -3px; y: -3px; width: parent.width + 6px; height: 60px; border-radius: 17px; border-width: 3px; border-color: Theme.accent-soft; }
+    if root.text == "": T { width: 100%; text: root.hint; color: Theme.text-3; font-family: "JetBrains Mono"; font-size: 22.5px; font-weight: 400; letter-spacing: 11.25px; lh: 54px; horizontal-alignment: center; overflow: clip; }
+    input := TextInput {
+        width: 100%;
+        height: 100%;
+        input-type: root.hidden ? InputType.password : InputType.number;
+        single-line: true;
+        color: Theme.text;
+        font-family: "JetBrains Mono";
+        font-size: 22.5px;
+        letter-spacing: 11.25px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        edited => { root.edited(); }
+        accepted => { root.accepted(); }
+    }
+}
+
+export component Login inherits Rectangle {
+    in-out property <string> email;
+    in-out property <string> master;
+    in-out property <string> secret-key;
+    in-out property <string> code;
+    in property <string> known;
+    in property <string> known-letter;
+    in property <color> known-tile;
+    in property <color> known-ink;
+    in property <string> quick;
+    in property <bool> opening;
+    in property <string> step;
+    property <bool> picking: root.known == "" && root.step == "" && Accounts.choosing && Accounts.picks.length > 0;
+    property <bool> main: root.step == "" && root.quick == "" && !root.picking;
+    property <bool> entering: root.step == "" && !root.opening && (root.quick == "pin" || root.quick == "totp");
+    property <bool> complete: root.main || root.step != "" || root.quick == "none" || (root.quick == "pin" ? root.code.character-count >= 4 : root.code.character-count == 6);
+    callback quick-unlock;
+    callback quick-edited;
+    in property <string> off-text;
+    in property <string> busy;
+    in property <string> error;
+    in property <string> locale;
+    callback sign-in;
+    callback browse(string);
+    callback step-back;
+    callback set-locale(string);
+    property <bool> languages;
+    property <bool> recovering: Recover.step != "";
+    clip: true;
+    changed recovering => { if (!root.recovering && root.main) { master-field.focus(); } }
+    changed known => { if (root.known != "" && root.main) { master-field.focus(); } }
+    changed main => { if (root.main) { master-field.focus(); } }
+
+    Image {
+        property <length> h: clamp((root.height + 40px) * 0.25, 120px, 280px);
+        y: root.height - self.h;
+        width: 100%;
+        height: self.h;
+        source: Theme.dark ? @image-url("../../assets/images/scenery-dark.svg") : @image-url("../../assets/images/scenery-light.svg");
+        image-fit: cover;
+        vertical-alignment: bottom;
+    }
+    TouchArea { clicked => { root.languages = false; } }
+
+    card := Rectangle {
+        visible: !root.recovering;
+        width: 400px;
+        height: body.preferred-height;
+        background: Theme.panel;
+        border-width: 1px;
+        border-color: Theme.line;
+        border-radius: 28px;
+        drop-shadow-blur: 40px;
+        drop-shadow-offset-y: 14px;
+        drop-shadow-color: Theme.shadow;
+        body := VerticalLayout {
+            padding-top: 22px;
+            padding-left: 19.75px;
+            padding-right: 19.75px;
+            padding-bottom: 18.25px;
+            if root.step == "": VerticalLayout {
+                HorizontalLayout { alignment: center; Image { width: 118.75px; height: 42px; source: Theme.dark ? @image-url("../../assets/icons/wordmark.svg") : @image-url("../../assets/icons/wordmarkLight.svg"); } }
+                Rectangle { height: 9.75px; }
+            }
+            if root.step != "": HorizontalLayout {
+                alignment: center;
+                height: 54.5px;
+                padding-bottom: 10.5px;
+                Rectangle { width: 44px; border-radius: 16px; background: Theme.accent-soft; Glyph { size: 22px; source: root.step == "off" ? @image-url("../../assets/icons/help.svg") : root.step == "code" ? @image-url("../../assets/icons/shield.svg") : @image-url("../../assets/icons/key.svg"); colorize: Theme.accent-text; } }
+            }
+            Text {
+                height: 30.44px;
+                text: root.step == "off" ? S.sk_offTitle : root.step == "code" ? S.auth_tfaTitle : root.step == "key" ? S.sk_newTitle : root.picking ? S.auth_pickTitle : root.known != "" ? S.auth_welcomeBack : S.auth_loginTitle;
+                font-family: "Nunito";
+                font-weight: 900;
+                font-size: 21px;
+                letter-spacing: -0.21px;
+                color: Theme.text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            Rectangle { height: 3px; }
+            Text {
+                min-height: 21.75px;
+                text: root.step == "off" ? root.off-text : root.step == "code" ? S.auth_tfaText : root.step == "key" ? S.sk_newText : root.picking ? S.auth_pickText : root.opening ? S.auth_busyOpening : root.quick == "none" ? S.auth_lockedText : root.quick == "pin" ? S.auth_pinText : root.quick == "totp" ? S.auth_codeText : root.known != "" ? S.auth_unlockText : S.auth_loginText;
+                wrap: word-wrap;
+                color: Theme.text-2;
+                font-size: 15px;
+                line-height-factor: root.step == "" ? 1.162 : 1.2;
+                horizontal-alignment: center;
+                vertical-alignment: top;
+            }
+            Rectangle { height: 11.25px; }
+            if Recover.notice != "" && root.step == "": VerticalLayout { padding-bottom: 9.75px; Notice { good: true; text: Recover.notice; } }
+            if Offline.saved && root.step == "" && !root.picking: VerticalLayout {
+                padding-bottom: 9.75px;
+                Rectangle {
+                    border-radius: 12px;
+                    background: Theme.raise-2;
+                    VerticalLayout {
+                        padding: 9.75px;
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        Text { text: S.offline_login; color: Theme.text-2; font-size: 12.75px; wrap: word-wrap; line-height-factor: 1.198; }
+                    }
+                }
+            }
+            if root.picking: AccountPicker { error: root.error; create => { root.browse("/signup"); } }
+            if root.step == "" && root.known != "": VerticalLayout {
+                Rectangle {
+                    height: 52.5px;
+                    border-radius: 26.25px;
+                    background: Theme.raise;
+                    border-width: 1px;
+                    border-color: Theme.line;
+                    Tile { x: 9.25px; width: 34px; height: 34px; border-radius: 17px; letter: root.known-letter; tile: root.known-tile; ink: root.known-ink; }
+                    T { x: 53.75px; width: root-link.x - 64px; text: root.known; font-size: 15px; lh: 21.75px; }
+                    root-link := Link { x: parent.width - self.width - 13px; text: S.auth_switchAccount; clicked => { Accounts.choose(true); } }
+                }
+                Rectangle { height: root.entering || root.main ? 9.75px : 0px; }
+            }
+            if root.main && root.known == "": VerticalLayout {
+                T { text: S.auth_email; color: Theme.text-2; font-size: 12px; lh: 17.4px; }
+                Rectangle { height: 4.49px; }
+                email-field := Field { label: S.auth_email; text <=> root.email; accepted => { master-field.focus(); } }
+                Rectangle { height: 9.75px; }
+                init => { email-field.focus(); }
+            }
+            if root.main: VerticalLayout { T { text: S.auth_masterPassword; color: Theme.text-2; font-size: 12px; lh: 17.4px; } Rectangle { height: 4.49px; } }
+            master-field := Field {
+                height: root.main ? 42px : 0px;
+                visible: root.main;
+                label: S.auth_masterPassword;
+                password: true;
+                show: S.common_show;
+                hide: S.common_hide;
+                text <=> root.master;
+                accepted => { root.sign-in(); }
+                init => { if (root.known != "" && root.main) { self.focus(); } }
+            }
+            if root.step == "key": VerticalLayout {
+                T { text: S.sk_title; color: Theme.text-2; font-size: 12px; lh: 17.4px; }
+                Rectangle { height: 4.49px; }
+                key-field := Field { label: S.sk_title; placeholder: "SK-XXXX-XXXX-…"; text <=> root.secret-key; accepted => { root.sign-in(); } }
+                Rectangle { height: 11.25px; }
+                T { text: S.sk_where; color: Theme.text; font-size: 12.75px; font-weight: 600; }
+                for line in [S.sk_whereDevice, S.sk_whereFile]: Text { text: "•  " + line; wrap: word-wrap; color: Theme.text-2; font-size: 12.75px; line-height-factor: 1.2; }
+                init => { key-field.focus(); }
+            }
+            if root.step == "code": Code { label: S.auth_tfaTitle; hint: "000000"; text <=> root.code; accepted => { root.sign-in(); } }
+            if root.entering: Code { label: root.quick == "pin" ? S.auth_pin : S.set_tfaCode; hint: root.quick == "pin" ? "••••" : "000000"; hidden: root.quick == "pin"; text <=> root.code; edited => { root.quick-edited(); } accepted => { root.quick-unlock(); } }
+            if root.error != "" && !root.picking: VerticalLayout { padding-top: 9.75px; Text { text: root.error; color: Theme.danger; font-size: 12.75px; line-height-factor: 1.2; wrap: word-wrap; } }
+            if !root.opening && !root.picking: Rectangle { height: 11.25px; }
+            if !root.opening && !root.picking: Btn { height: 44px; primary: true; font: 14.25px; text: root.busy != "" ? root.busy : root.step == "off" ? S.sk_offContinue : root.step == "code" ? S.common_confirm : root.step == "key" ? S.common_continue : root.quick != "" ? S.auth_unlock : S.auth_signIn; enabled: root.busy == "" && root.complete; clicked => { if (root.quick != "" && root.step == "") { root.quick-unlock(); } else { root.sign-in(); } } }
+            if root.quick != "" && root.step == "" && !root.opening: VerticalLayout { padding-top: 9.75px; HorizontalLayout { height: 19.48px; alignment: center; Link { text: S.auth_otherAccountShort; font: 13.125px; lh: 19.03px; clicked => { Accounts.choose(false); } } } }
+            if (root.quick == "" && !root.picking) || root.step != "": HorizontalLayout { padding-top: 6px; alignment: center; Link { text: root.step == "" ? S.rec_forgot : S.common_back; clicked => { if (root.step == "") { Recover.start(); } else { root.step-back(); } } } }
+            if root.main: VerticalLayout {
+                padding-top: 9.75px;
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 3.6px;
+                    if root.known == "" && Accounts.picks.length > 0: Link { text: S.auth_backToAccounts; font: 13.125px; lh: 19.03px; clicked => { Accounts.choose(true); } }
+                    if root.known == "" && Accounts.picks.length > 0: T { text: "·"; color: Theme.text-2; font-size: 12.75px; font-weight: 400; lh: 19.48px; overflow: clip; }
+                    T { text: root.known != "" ? S.auth_haveOther : S.auth_noAccount; color: Theme.text-2; font-size: 12.75px; font-weight: 400; lh: 19.48px; overflow: clip; }
+                    Link { text: root.known != "" ? S.auth_signIn : S.auth_create; font: 13.125px; lh: 19.03px; clicked => { if (root.known != "") { Accounts.choose(false); } else { root.browse("/signup"); } } }
+                }
+            }
+        }
+        LanguagePicker { locale: root.locale; open <=> root.languages; picked(l) => { root.set-locale(l); } }
+    }
+    if root.recovering: RecoverCard { width: 100%; height: 100%; locale: root.locale; set-locale(l) => { root.set-locale(l); } }
+}

@@ -1,0 +1,127 @@
+import { Btn } from "../../components/button.slint";
+import { Field } from "../../components/field.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Body, Box, Choose, Confirm, Sheet, Tone } from "boxes.slint";
+import { KeyShown } from "key.slint";
+import { Label, Note, Status, Sub } from "parts.slint";
+import { Tour } from "../tour/state.slint";
+import { Settings } from "state.slint";
+import { S } from "strings.slint";
+
+export component Setup inherits Body {
+    VerticalLayout {
+        spacing: 11.25px;
+        T { text: S.tfa_step1; color: Theme.text-2; font-size: 12.75px; font-weight: 400; lh: 18.48px; }
+        HorizontalLayout { alignment: start; Rectangle { width: 220px; height: 220px; border-radius: 10px; background: white; Image { width: 204px; height: 204px; source: Settings.qr; image-rendering: pixelated; } } }
+        HorizontalLayout {
+            alignment: start;
+            spacing: 4px;
+            T { text: S.tfa_manual; color: Theme.text-2; font-size: 12.75px; font-weight: 400; lh: 18.48px; overflow: clip; }
+            TextInput { width: self.preferred-width; read-only: true; single-line: true; text: Settings.manual; color: Theme.text; font-family: "JetBrains Mono"; font-size: 11.73px; vertical-alignment: center; selection-background-color: Theme.accent; selection-foreground-color: white; }
+        }
+        VerticalLayout {
+            spacing: 5.25px;
+            T { text: S.tfa_step2; color: Theme.text-2; font-size: 12px; lh: 17.4px; }
+            code := Field { height: 41px; ink: Theme.text; label: S.tfa_step2; placeholder: "123456"; text <=> Settings.code; accepted => { Settings.submit(); } }
+        }
+        Btn { primary: true; text: S.common_confirm; enabled: !Settings.busy && Settings.code != ""; clicked => { Settings.submit(); } }
+    }
+    HorizontalLayout { alignment: start; Btn { pad: 13px; text: S.common_cancel; clicked => { Settings.cancel(); } } }
+    init => { code.focus(); }
+}
+
+export component Codes inherits Body {
+    in property <bool> fresh;
+    if root.fresh: Rectangle { height: 37px; border-radius: 14px; background: Theme.ok-soft; T { x: 12px; width: parent.width - 24px; text: S.bc_enabledTitle; color: Theme.ok; font-size: 12.75px; font-weight: 400; } }
+    Note { text: root.fresh ? S.bc_intro : S.bc_replaced; }
+    Sheet { saved-text: S.bc_savedCheck; }
+}
+
+export component Access inherits VerticalLayout {
+    alignment: start;
+    spacing: 15px;
+    Note { text: S.sec_loginHint; }
+    guard := Box {
+        property <length> left: self.absolute-position.x;
+        property <length> top: self.absolute-position.y;
+        property <length> wide: self.width;
+        property <length> tall: self.height;
+        function measure() { Tour.guard = { x: self.left, y: self.top, w: self.wide, h: self.tall }; }
+        init => { self.measure(); }
+        changed left => { self.measure(); }
+        changed top => { self.measure(); }
+        changed wide => { self.measure(); }
+        changed tall => { self.measure(); }
+        title: S.set_tfaApp;
+        mark: !Settings.known ? "" : Settings.totp ? S.set_enabled : S.set_disabled;
+        tone: Settings.totp ? Tone.good : Tone.plain;
+        note: Settings.totp ? S.set_tfaOn : S.tfa_intro;
+        action: !Settings.known || Settings.mode == "setup" || Settings.mode == "codes" || Settings.mode == "disable" ? "" : Settings.totp ? S.set_disable : S.set_enable;
+        danger: Settings.totp;
+        clicked => { Settings.begin(Settings.totp ? "disable" : "setup"); }
+        if Settings.mode == "setup": Setup { }
+        if Settings.mode == "codes": Codes { fresh: true; }
+        if Settings.mode == "disable": Confirm { with-code: true; danger: true; action: S.set_disable; }
+    }
+    if Settings.totp && Settings.mode != "codes": Box {
+        title: S.bc_title;
+        mark: Settings.codes-left;
+        tone: Settings.few-codes ? Tone.bad : Tone.good;
+        note: S.bc_hint;
+        action: Settings.mode == "backup" || Settings.mode == "backup-codes" ? "" : S.bc_regenerate;
+        clicked => { Settings.begin("backup"); }
+        if Settings.mode == "backup": Confirm { action: S.bc_regenerate; }
+        if Settings.mode == "backup-codes": Codes { }
+    }
+    if !Settings.about-key && (Settings.error != "" || Settings.message != ""): Status { }
+    if Settings.totp: VerticalLayout {
+        z: 1;
+        spacing: 6px;
+        Label { text: S.login_policy; }
+        Choose { z: 1; options: [{ name: S.login_always }, { name: S.login_newIp }]; current: Settings.policy; picked(n) => { Settings.pick-policy(n); } }
+        Note { text: S.login_policyHint; }
+    }
+    if Settings.known && Settings.key-offered: Sub { text: S.sk_title; }
+    if Settings.known && Settings.key-offered: Note { text: S.sk_hint; }
+    if Settings.known && Settings.key-offered: Box {
+        title: S.sk_title;
+        mark: Settings.key-on ? S.sk_on : S.sk_off;
+        tone: Settings.key-on ? Tone.good : Tone.plain;
+        note: Settings.key-on ? S.sk_onHint : Settings.recovery != "" ? S.sk_offHint : S.sk_needRecovery;
+        action: Settings.mode == "key-show" || Settings.mode == "key-shown" || Settings.mode == "key-off" ? "" : Settings.key-on ? S.set_disable : Settings.recovery == "" ? S.rk_create : S.sk_enable;
+        extra: Settings.key-on && self.action != "" ? S.sk_show : "";
+        primary: !Settings.key-on;
+        danger: Settings.key-on;
+        extra-clicked => { Settings.begin("key-show"); }
+        clicked => { if (Settings.key-on) { Settings.begin("key-off"); } else if (Settings.recovery == "") { Settings.open-tab("recovery"); } else { Settings.begin("key"); } }
+        if Settings.mode == "key-show": Confirm { action: S.sk_show; }
+        if Settings.mode == "key-shown": KeyShown { }
+        if Settings.mode == "key-off": VerticalLayout {
+            Rectangle { min-height: off.min-height; Rectangle { y: 0; height: 1px; background: Theme.line; } off := VerticalLayout { padding: 15px; padding-top: 16px; padding-bottom: 0; Note { text: S.sk_disableText; } } }
+            Confirm { line: false; action: S.set_disable; }
+        }
+    }
+    if Settings.about-key && Settings.step == 0 && (Settings.error != "" || Settings.message != ""): Status { }
+}
+
+export component Recovery inherits VerticalLayout {
+    alignment: start;
+    spacing: 15px;
+    Note { text: S.rk_hint; }
+    Box {
+        title: S.rk_title;
+        mark: !Settings.known ? "" : Settings.recovery != "" ? S.rk_on : S.rk_off;
+        tone: Settings.recovery != "" ? Tone.good : Tone.bad;
+        note: Settings.recovery != "" ? Settings.recovery : S.rk_missing;
+        action: !Settings.known || Settings.mode != "" ? "" : Settings.recovery != "" ? S.rk_regenerate : S.rk_create;
+        primary: Settings.recovery == "";
+        clicked => { Settings.begin("recovery"); }
+        if Settings.mode == "recovery": Confirm { action: Settings.recovery != "" ? S.rk_regenerate : S.rk_create; }
+        if Settings.mode == "recovery-key": Body {
+            Note { text: Settings.recovery != "" ? S.rk_replaced : S.rk_showHint; }
+            Sheet { single: true; saved-text: S.rk_savedCheck; }
+        }
+    }
+    if Settings.error != "" || Settings.message != "": Status { }
+}

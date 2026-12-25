@@ -1,0 +1,31 @@
+import { Panel } from "../../components/panel.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+
+export global Tags {
+    in-out property <[string]> hints;
+    in-out property <int> at: -1;
+    in-out property <length> x;
+    in-out property <length> y;
+    callback look(string);
+    callback pick(string);
+    public function step(by: int) {
+        self.at = self.hints.length == 0 ? -1 : self.at < 0 ? (by > 0 ? 0 : self.hints.length - 1) : Math.mod(self.at + by + self.hints.length, self.hints.length);
+    }
+}
+
+export component TagHints inherits Panel {
+    width: 240px;
+    height: Tags.hints.length * 33px + 11px;
+    TouchArea { }
+    for tag[n] in Tags.hints: Rectangle {
+        x: 6px;
+        y: 6px + n * 33px;
+        width: parent.width - 12px;
+        height: 32px;
+        border-radius: 10px;
+        background: choose.has-hover || n == Tags.at ? Theme.raise-2 : transparent;
+        T { x: 8.25px; width: parent.width - 16.5px; text: "#" + tag; font-weight: 400; }
+        choose := TouchArea { mouse-cursor: pointer; clicked => { Tags.pick(tag); } }
+    }
+}

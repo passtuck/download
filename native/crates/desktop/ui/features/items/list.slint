@@ -1,0 +1,140 @@
+import { ListView } from "std-widgets.slint";
+import { Bar } from "../../components/bar.slint";
+import { IconBtn, Btn } from "../../components/button.slint";
+import { Search } from "../../components/field.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { T, Title } from "../../components/text.slint";
+import { Tile } from "../../components/tile.slint";
+import { ItemRow, FolderView } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Badges } from "../access/badges.slint";
+import { Sharing } from "../access/state.slint";
+import { Requests } from "../requests/state.slint";
+import { ApprovalFilters } from "../approvals/filters.slint";
+import { Approvals } from "../approvals/state.slint";
+import { Grip } from "../moves/grip.slint";
+import { Pick } from "../moves/state.slint";
+import { Filters } from "../report/filters.slint";
+import { S } from "strings.slint";
+
+component Dot inherits Rectangle {
+    in property <image> icon;
+    in property <bool> danger;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: root.danger ? Theme.danger-soft : Theme.warn-soft;
+    Glyph { size: 12px; source: root.icon; colorize: root.danger ? Theme.danger : Theme.warn; }
+}
+
+export component ListCol inherits Rectangle {
+    in property <FolderView> folder;
+    in property <[ItemRow]> items;
+    in property <string> current;
+    in property <bool> loading;
+    in property <bool> demo;
+    in-out property <string> query;
+    in property <int> version;
+    callback edited;
+    callback open(string);
+    callback touched;
+    callback add;
+    callback remove-folder;
+    property <length> shift: root.folder.group != "" ? 7.97px : 0px;
+    property <length> title-y: root.folder.collection || root.folder.group != "" ? 13.5px : 18px;
+    property <bool> report: root.folder.id == "report";
+    property <bool> approvals: root.folder.id == "approvals";
+    property <length> head: root.approvals ? 94.72px : root.report ? 59.22px + (filters.wanted > 0px ? filters.wanted + 7.5px : 0px) : root.folder.collection ? (root.folder.group != "" ? 59.22px : 42.25px) : 51.25px + root.shift;
+    property <length> more: root.folder.collection ? 0px : root.demo ? -27.25px : badges.wanted - 22px;
+    property <length> top: root.folder.collection ? (root.folder.filter ? root.head + 50.5px : root.head) : root.folder.can-create ? 174.5px + root.shift + root.more : 129px + root.shift + root.more;
+    property <bool> overflow: list.content-height > list.height;
+
+    if root.folder.group != "": T { x: 18.75px; y: 13.5px; width: root.width - (root.folder.collection ? 32.5px : 141.25px); text: root.folder.group; color: Theme.text-2; font-size: 11.7px; font-weight: 400; lh: 16.97px; }
+    Title { x: 18.75px; y: root.title-y + (root.folder.group != "" ? 16.97px : 0px); width: root.width - (root.folder.collection ? 32.5px : 141.25px); text: root.folder.name; }
+    if !root.folder.collection: Rectangle {
+        y: 13.5px + root.shift / 2;
+        height: 34px;
+        if root.folder.can-manage: IconBtn { x: root.width - 120.25px; icon: @image-url("../../assets/icons/users.svg"); hint: S.project_whoSees; clicked => { Sharing.open(); } }
+        if root.folder.can-create: IconBtn { x: root.width - 84px; icon: @image-url("../../assets/icons/send.svg"); hint: S.project_requestByLink; clicked => { Requests.open(); } }
+        if root.folder.can-create && root.folder.submitted > 0: Rectangle { x: root.width - 84px + 21px; y: -2px; width: 15px; height: 15px; border-radius: 7.5px; background: Theme.accent; T { width: 100%; text: root.folder.submitted; color: white; font-size: 9.3px; font-weight: 700; lh: 15px; horizontal-alignment: center; overflow: clip; } }
+        if root.folder.can-manage: IconBtn { x: root.width - 47.75px; icon: @image-url("../../assets/icons/trash.svg"); danger: true; hint: S.ws_deleteFolder; clicked => { root.remove-folder(); } }
+    }
+    badges := Badges { visible: !root.folder.collection && !root.demo; x: 18.75px; y: 56.5px + root.shift; width: root.width - 38.5px; restricted: root.folder.restricted; can-open: root.folder.can-manage; clicked => { Sharing.open(); } }
+    filters := Filters { visible: root.report; x: 11.25px; y: 66.72px; width: root.width - 23.5px; height: self.wanted; }
+    if root.approvals && Approvals.ready: ApprovalFilters { x: 11.25px; y: 66.72px; width: root.width - 23.5px; }
+    if root.folder.filter: Search {
+        x: 18.75px;
+        y: root.folder.collection ? root.head + 9px : 87.5px + root.shift + root.more;
+        width: root.width - 38.5px;
+        placeholder: root.folder.id == "trash" ? S.trash_search : root.folder.collection ? S.coll_filter : S.project_search;
+        text <=> root.query;
+        edited => { root.edited(); }
+        cancelled => { root.query = ""; root.edited(); }
+    }
+    if root.folder.can-create && !root.folder.collection: Btn { x: 18.75px; y: 129px + root.shift + root.more; width: root.width - 38.5px; primary: true; has-icon: true; icon: @image-url("../../assets/icons/plus.svg"); text: S.project_addItem; clicked => { root.add(); } }
+    list := ListView {
+        y: root.top;
+        width: root.width - 1px;
+        height: root.height - root.top;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        property <int> version: root.version;
+        changed version => { self.content-y = 0; }
+        for i[n] in root.items: Rectangle {
+            height: 51.42px + (n == 0 ? 2.25px : 0px);
+            Rectangle {
+                x: 15px;
+                y: n == 0 ? 2.25px : 0px;
+                width: list.width - (root.overflow ? 40px : 30px);
+                height: 51.42px;
+                opacity: i.faded ? 0.4 : 1;
+                border-radius: 12px;
+                border-width: i.picked ? 1px : 0px;
+                border-color: #9985f273;
+                background: i.picked ? Theme.accent-soft : i.id == root.current && Pick.count < 2 ? Theme.raise-2 : area.has-hover ? Theme.raise : transparent;
+                accessible-role: list-item;
+                accessible-label: i.name;
+                area := Grip { can-drag: root.folder.can-drag; kind: "row"; id: i.id; from: root.folder.id; chosen(control, shift) => { root.touched(); if (!Pick.click(i.id, control, shift)) { root.open(i.id); } } }
+                HorizontalLayout {
+                    padding-left: 7.5px;
+                    padding-right: 7.5px;
+                    spacing: 10.5px;
+                    VerticalLayout { alignment: center; Tile { width: 34px; height: 34px; letter: i.letter; tile: i.tile; ink: i.ink; brand: i.brand; picture: i.picture; } }
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        T { text: i.name; }
+                        T { text: i.sub; color: Theme.text-3; font-size: 12px; lh: 17.39px; }
+                    }
+                    if i.days != "": VerticalLayout { alignment: center; T { text: i.days; color: i.soon || i.tone == "rejected" ? Theme.danger : i.tone == "approved" ? Theme.ok : Theme.text-3; font-size: 10.8px; lh: 15.64px; overflow: clip; } }
+                    if i.tone == "pending" || i.tone == "delete": VerticalLayout { alignment: center; Rectangle { width: 22px; height: 22px; border-radius: 6px; background: i.tone == "delete" ? Theme.danger-soft : Theme.accent-soft; Glyph { size: 13px; source: i.badge; colorize: i.tone == "delete" ? Theme.danger : Theme.accent-text; } } }
+                    if i.checked: VerticalLayout {
+                        alignment: center;
+                        HorizontalLayout {
+                            spacing: 3px;
+                            if i.issues.breached: Dot { danger: true; icon: @image-url("../../assets/icons/alert.svg"); }
+                            if i.issues.weak: Dot { icon: @image-url("../../assets/icons/key.svg"); }
+                            if i.issues.reused: Dot { icon: @image-url("../../assets/icons/copy.svg"); }
+                            if i.issues.rotate: Dot { danger: true; icon: @image-url("../../assets/icons/refresh.svg"); }
+                            if i.issues.old: Dot { icon: @image-url("../../assets/icons/clock.svg"); }
+                        }
+                    }
+                    if !i.checked && i.flag == "" && i.days == "" && i.tone == "": VerticalLayout { alignment: center; T { text: i.kind; color: Theme.text-3; font-size: 10.5px; lh: 15.22px; opacity: i.picked || (i.id == root.current && Pick.count < 2) || area.has-hover ? 1 : 0; overflow: clip; } }
+                    if !i.checked && i.flag != "": VerticalLayout { alignment: center; Glyph { size: 14px; source: i.flag == "favorite" ? @image-url("../../assets/icons/starFilled.svg") : i.flag == "pending" ? @image-url("../../assets/icons/clock.svg") : @image-url("../../assets/icons/alert.svg"); colorize: i.flag == "pending" ? Theme.accent-text : Theme.warn; } }
+                }
+            }
+        }
+    }
+    if root.overflow: Bar { x: root.width - 11px; y: root.top; height: list.height; content: list.content-height; pos: list.content-y; moved(p) => { list.content-y = p; } }
+    if root.items.length == 0: T {
+        x: 30px;
+        y: root.top + 32px;
+        width: root.width - 60px;
+        text: root.loading ? S.common_loading : root.query != "" ? S.project_nothingFound : root.folder.collection ? root.folder.empty-title : S.project_empty;
+        color: Theme.text-3;
+        font-size: 12.75px;
+        font-weight: 400;
+        horizontal-alignment: center;
+    }
+    Rectangle { x: root.width - 1px; width: 1px; background: Theme.line; }
+}

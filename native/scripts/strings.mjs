@@ -1,0 +1,22 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(import.meta.dirname, '..');
+const app = path.resolve(root, '../../app/src/i18n');
+const sources = ['crates/desktop/src', 'crates/desktop/ui'].flatMap((dir) => fs.readdirSync(path.join(root, dir), { recursive: true }).map((f) => path.join(root, dir, f)));
+const text = sources.filter((f) => /\.(rs|slint)$/.test(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+const read = (lang) => new Function(`return ${fs.readFileSync(path.join(app, `${lang}.ts`), 'utf8').replace(/^[\s\S]*?=\s*\{/, '{').replace(/\}\s*(as const|satisfies[^;]*)?;?\s*$/, '}')}`)();
+const native = JSON.parse(fs.readFileSync(path.join(root, 'crates/desktop/locales/native.json'), 'utf8'));
+const dicts = Object.fromEntries(['en', 'uk', 'ru'].map((l) => [l, { ...read(l), ...native[l] }]));
+const all = Object.keys(dicts.uk);
+const wanted = new Set();
+for (const [, a, b] of text.matchAll(/\bS\.([a-z0-9]+)_(\w+)/g)) wanted.add(all.find((k) => k.replaceAll('.', '_') === `${a}_${b}`) ?? `${a}.${b}`);
+for (const [, k] of text.matchAll(/"([a-z0-9]+\.[\w.]+)"/gi)) if (all.includes(k)) wanted.add(k);
+for (const [, k] of text.matchAll(/plural\("([\w.]+)"/g)) all.filter((x) => x.startsWith(`${k}_`)).forEach((x) => wanted.add(x));
+for (const prefix of ['type.', 'field.', 'ph.', 'err.', 'role.', 'card.valid', 'strength.', 'imp.err.', 'perm.', 'res.', 'log.', 'logf.', 'chg.kind.', 'chg.status.', 'chg.decided.', 'chg.pendingItem.', 'req.status.', 'dur.']) all.filter((k) => k.startsWith(prefix)).forEach((k) => wanted.add(k));
+const missing = [...wanted].filter((k) => !all.includes(k));
+if (missing.length) throw new Error(`Unknown keys: ${missing.join(', ')}`);
+const keys = [...wanted].sort();
+const out = Object.fromEntries(Object.entries(dicts).map(([l, d]) => [l, Object.fromEntries(keys.map((k) => [k, d[k] ?? dicts.uk[k]]))]));
+fs.writeFileSync(path.join(root, 'crates/desktop/locales/strings.json'), `${JSON.stringify(out, null, 1)}\n`);
+console.log(keys.length, 'strings');

@@ -1,0 +1,147 @@
+import { Btn } from "../../components/button.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { T, Title } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Settings } from "state.slint";
+
+export component Heading inherits Rectangle {
+    in property <string> text;
+    height: 39.69px;
+    Title { x: 0; y: 0; width: parent.width; text: root.text; font-size: 21px; letter-spacing: -0.21px; lh: 30.45px; }
+    Rectangle { y: root.height - 1px; height: 1px; background: Theme.line; }
+}
+
+export component Sub inherits Rectangle {
+    in property <string> text;
+    height: 51.17px;
+    Title { x: 0; y: 18.75px; width: parent.width; text: root.text; font-size: 16.5px; letter-spacing: -0.165px; lh: 23.93px; }
+    Rectangle { y: root.height - 1px; height: 1px; background: Theme.line; }
+}
+
+export component Label inherits T { font-weight: 600; }
+
+export component Note inherits Text {
+    color: Theme.text-2;
+    font-size: 12px;
+    font-weight: 400;
+    wrap: word-wrap;
+    line-height-factor: 1.198;
+}
+
+export component Status inherits VerticalLayout {
+    spacing: 4.5px;
+    if Settings.message != "": Text { text: Settings.message; color: Theme.ok; font-size: 12.75px; line-height-factor: 1.198; wrap: word-wrap; }
+    if Settings.error != "": Text { text: Settings.error; color: Theme.danger; font-size: 12.75px; wrap: word-wrap; }
+}
+
+export component Later inherits VerticalLayout {
+    in property <string> title;
+    in property <string> text;
+    in property <string> action;
+    callback browse;
+    spacing: 11.25px;
+    alignment: start;
+    Label { text: root.title; }
+    Note { text: root.text; }
+    HorizontalLayout { alignment: start; Btn { text: root.action; pad: 13px; clicked => { root.browse(); } } }
+}
+
+export component Tab inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <bool> current;
+    in property <int> fit;
+    in property <string> count;
+    callback clicked;
+    property <length> lead: root.fit == 0 ? 22.75px : root.fit == 1 ? 20.5px : 0px;
+    property <length> tail: root.count == "" ? 0px : number.preferred-width + 6.75px;
+    out property <length> wanted: label.preferred-width + root.tail + root.lead + (root.fit == 0 ? 27px : 6px);
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    height: 36px;
+    min-width: root.wanted;
+    horizontal-stretch: 1;
+    border-radius: 10px;
+    background: root.current ? Theme.raise-2 : transparent;
+    property <length> start: (root.width - label.preferred-width - root.tail - root.lead) / 2;
+    if root.fit < 2: Glyph { x: root.start; size: 16px; source: root.icon; colorize: root.current ? Theme.accent-text : Theme.text-3; }
+    label := T { x: root.start + root.lead; text: root.text; font-size: root.fit < 3 ? 13.125px : 11.25px; color: root.current ? Theme.text : area.has-hover ? Theme.text-2 : Theme.text-3; overflow: clip; }
+    number := T { x: root.start + root.lead + label.preferred-width + 6.75px; y: label.y + 1.5px; text: root.count; font-size: 11.25px; lh: 16.31px; color: Theme.text-3; overflow: clip; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component NavBtn inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <bool> current;
+    in property <bool> inline;
+    callback clicked;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    preferred-width: probe.preferred-width + 43px;
+    preferred-height: root.inline ? 34px : max(34px, label.preferred-height + 12px);
+    border-radius: 10px;
+    background: root.current || area.has-hover ? Theme.raise : transparent;
+    probe := Text { visible: false; text: root.text; font-size: 13.125px; font-weight: 600; }
+    if root.current && !root.inline: Rectangle { x: -8px; y: 6px; width: 4px; height: root.height - 12px; border-radius: 2px; background: Theme.accent; }
+    Glyph { x: 9px; size: 16px; source: root.icon; colorize: root.current || area.has-hover ? Theme.text : Theme.text-2; }
+    label := Text {
+        x: 34px;
+        width: root.width - 43px;
+        text: root.text;
+        color: root.current || area.has-hover ? Theme.text : Theme.text-2;
+        font-size: 13.125px;
+        font-weight: root.current ? 600 : 400;
+        line-height-factor: 1.033;
+        vertical-alignment: center;
+        wrap: root.inline ? TextWrap.no-wrap : TextWrap.word-wrap;
+    }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component Strength inherits HorizontalLayout {
+    in property <int> level: Settings.strength;
+    in property <string> label: Settings.strength-label;
+    property <color> tint: root.level == 1 ? Theme.danger : root.level == 2 ? Theme.warn : Theme.ok;
+    spacing: 9px;
+    height: 17px;
+    HorizontalLayout { horizontal-stretch: 1; spacing: 4px; for n in 3: VerticalLayout { alignment: center; horizontal-stretch: 1; Rectangle { height: 4px; border-radius: 2px; background: n >= root.level ? Theme.line : root.level == 2 ? #e6a23c : root.tint; } } }
+    T { width: max(62px, self.preferred-width); text: root.label; color: root.tint; font-size: 11.7px; font-weight: 600; lh: 17px; horizontal-alignment: right; overflow: clip; }
+}
+
+export component Tick inherits Rectangle {
+    in property <bool> checked;
+    in property <bool> plain;
+    in property <bool> enabled: true;
+    width: 16px;
+    height: 16px;
+    border-radius: 2.5px;
+    border-width: root.checked ? 0px : 1px;
+    border-color: !root.plain ? Theme.text-3 : Theme.dark ? #858585 : #767676;
+    background: root.checked && !root.enabled ? (Theme.dark ? #757575 : #d1d1d1) : root.checked ? Theme.accent : !root.plain ? Theme.field : Theme.dark ? #3b3b3b : white;
+    if root.checked: Glyph { size: 16px; source: @image-url("../../assets/icons/tick.svg"); colorize: root.enabled || !Theme.dark ? white : #3b3b3b; }
+}
+
+export component Toggle inherits Rectangle {
+    in property <string> title;
+    in property <string> hint;
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    callback clicked;
+    accessible-role: checkbox;
+    accessible-label: root.title;
+    accessible-checked: root.checked;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    min-height: words.min-height;
+    Tick { x: 0; y: 2px; checked: root.checked; enabled: root.enabled; }
+    words := VerticalLayout {
+        padding-left: 25px;
+        spacing: 2.25px;
+        Label { text: root.title; }
+        Note { text: root.hint; font-weight: 500; }
+    }
+    TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}

@@ -1,0 +1,56 @@
+import { Detail, FieldRow, FolderView, ItemRow } from "../../models.slint";
+
+export struct Spot { x: length, y: length, w: length, h: length }
+export struct DemoRow { name: string, typing: bool, fresh: bool, active: bool, drop: bool, dragging: bool }
+export struct DemoPerson { name: string, letter: string, role: string, temporary: bool }
+
+export global Tour {
+    in property <bool> shown;
+    in property <bool> flip;
+    in property <string> title;
+    in property <string> text;
+    in property <duration> text-time;
+    in property <bool> typed;
+    in property <float> progress;
+    in property <string> count;
+    in property <bool> first;
+    in property <bool> last;
+    in property <bool> warn;
+    in property <bool> scene;
+    in property <bool> played;
+    in property <string> target;
+    in property <string> goal;
+    in property <duration> goal-time;
+    in property <int> nav;
+    in property <length> tree-end;
+    in property <bool> cursor;
+    in property <bool> down;
+    in property <int> ring;
+    in property <string> chip;
+    in property <string> key;
+    in property <bool> tree-shown;
+    in property <[DemoRow]> tree;
+    in property <string> group;
+    in property <bool> main-shown;
+    in property <FolderView> folder;
+    in property <[ItemRow]> items;
+    in property <string> current;
+    in property <string> side;
+    in property <Detail> entry;
+    in property <[FieldRow]> fields;
+    in property <[ItemRow]> stack;
+    in property <string> picked;
+    in property <string> pop;
+    in property <[DemoPerson]> people;
+    in property <string> link;
+    in property <string> link-note;
+    in-out property <Spot> page;
+    in-out property <Spot> guard;
+    callback start;
+    callback next;
+    callback back;
+    callback finish;
+    callback hurry;
+    callback replay;
+    callback protect;
+}

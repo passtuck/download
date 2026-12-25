@@ -1,0 +1,159 @@
+import { Btn, Link } from "../../components/button.slint";
+import { Notice } from "../../components/notice.slint";
+import { Dashed } from "../../components/dashed.slint";
+import { Field } from "../../components/field.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Check } from "../settings/boxes.slint";
+import { Strength } from "../settings/parts.slint";
+import { LanguagePicker } from "language.slint";
+import { Recover } from "state.slint";
+import { S } from "strings.slint";
+
+component Name inherits VerticalLayout {
+    in property <string> text;
+    padding-bottom: 4.49px;
+    T { text: root.text; color: Theme.text-2; font-size: 12px; lh: 17.4px; }
+}
+
+component Small inherits Text {
+    color: Theme.text-2;
+    font-size: 11.7px;
+    font-weight: 400;
+    wrap: word-wrap;
+    line-height-factor: 1.198;
+}
+
+component Problem inherits VerticalLayout {
+    padding-top: 9.75px;
+    Text { text: Recover.error; color: Theme.danger; font-size: 12.75px; font-weight: 400; line-height-factor: 1.198; wrap: word-wrap; }
+}
+
+component Leave inherits HorizontalLayout {
+    in property <string> text;
+    padding-top: 9.75px;
+    alignment: center;
+    Link { text: root.text; clicked => { Recover.cancel(); } }
+}
+
+component KeyStep inherits VerticalLayout {
+    Name { text: S.auth_email; }
+    email := Field { label: S.auth_email; text <=> Recover.email; accepted => { code.focus(); } }
+    Rectangle { height: 9.75px; }
+    Name { text: S.rk_title; }
+    code := Field {
+        mono: true;
+        label: S.rk_title;
+        placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX";
+        text <=> Recover.code;
+        edited => { Recover.code = Recover.code.to-uppercase(); }
+        accepted => { Recover.check(); }
+    }
+    if Recover.error != "": Problem { }
+    Rectangle { height: 11.25px; }
+    Btn { height: 44px; primary: true; font: 14.25px; text: Recover.busy ? S.rec_checking : S.rec_next; enabled: !Recover.busy && Recover.code != ""; clicked => { Recover.check(); } }
+    Rectangle { height: 9.75px; }
+    Small { text: S.rec_noKey; }
+    Leave { text: S.rec_back; }
+    init => { if (Recover.email == "") { email.focus(); } else { code.focus(); } }
+}
+
+component PasswordStep inherits VerticalLayout {
+    Name { text: S.set_pwNew; }
+    first := Field { password: true; eye: false; label: S.set_pwNew; text <=> Recover.next; edited => { Recover.edited(); } accepted => { second.focus(); } }
+    if Recover.strength > 0: VerticalLayout { padding-top: 6.75px; Strength { level: Recover.strength; label: Recover.strength-label; } }
+    Rectangle { height: 9.75px; }
+    Name { text: S.auth_repeatPassword; }
+    second := Field { password: true; eye: false; label: S.auth_repeatPassword; text <=> Recover.repeat; accepted => { Recover.save(); } }
+    Rectangle { height: 9.75px; }
+    Small { text: S.rec_newNote; }
+    if Recover.without: VerticalLayout { padding-top: 9.75px; Notice { text: S.sk_recoverWithout; } }
+    if Recover.error != "": Problem { }
+    Rectangle { height: 11.25px; }
+    Btn { height: 44px; primary: true; font: 14.25px; text: Recover.busy ? S.rec_saving : Recover.without ? S.sk_recoverContinue : S.rec_save; enabled: !Recover.busy; clicked => { Recover.save(); } }
+    Leave { text: S.common_cancel; }
+    init => { first.focus(); }
+}
+
+component SavedStep inherits VerticalLayout {
+    spacing: 12px;
+    Rectangle {
+        height: 29px + Recover.lines.length * 24.47px;
+        border-radius: 14px;
+        background: Theme.raise;
+        accessible-role: text;
+        accessible-label: S.rk_title;
+        Dashed { ink: Theme.line-strong; }
+        for line[n] in Recover.lines: T { y: 14.5px + n * 24.47px; width: 100%; text: line; font-family: "JetBrains Mono"; font-size: 15.3px; font-weight: 600; letter-spacing: 0.612px; lh: 24.48px; horizontal-alignment: center; overflow: clip; }
+    }
+    HorizontalLayout {
+        spacing: 7.5px;
+        Btn { horizontal-stretch: 1; preferred-width: 0px; has-icon: true; glyph: 15px; icon: Recover.copied ? @image-url("../../assets/icons/check.svg") : @image-url("../../assets/icons/copy.svg"); text: Recover.copied ? S.rk_copied : S.common_copy; clicked => { Recover.copy(); } }
+        Btn { horizontal-stretch: 1; preferred-width: 0px; has-icon: true; glyph: 15px; icon: @image-url("../../assets/icons/download.svg"); text: S.rk_download; clicked => { Recover.download(); } }
+    }
+    Check { text: S.rk_savedCheck; checked <=> Recover.saved; }
+    Btn { primary: true; text: S.rec_toLogin; enabled: Recover.saved; clicked => { Recover.done(); } }
+    Timer { interval: 2s; running: Recover.copied; triggered => { Recover.copied = false; } }
+}
+
+export component RecoverCard inherits Rectangle {
+    in property <string> locale;
+    callback set-locale(string);
+    property <bool> languages;
+    page := Flickable {
+        content-width: root.width;
+        content-height: max(root.height, card.height + 24px);
+        TouchArea { width: root.width; height: page.content-height; clicked => { root.languages = false; } }
+        card := Rectangle {
+            x: (root.width - self.width) / 2;
+            y: (page.content-height - self.height) / 2;
+            width: 400px;
+            height: body.preferred-height;
+            background: Theme.panel;
+            border-width: 1px;
+            border-color: Theme.line;
+            border-radius: 28px;
+            drop-shadow-blur: 40px;
+            drop-shadow-offset-y: 14px;
+            drop-shadow-color: Theme.shadow;
+            body := VerticalLayout {
+                padding-top: 22px;
+                padding-left: 19.75px;
+                padding-right: 19.75px;
+                padding-bottom: 18.25px;
+                HorizontalLayout {
+                    alignment: center;
+                    height: 54.5px;
+                    padding-bottom: 10.5px;
+                    Rectangle { width: 44px; border-radius: 16px; background: Theme.accent-soft; Glyph { size: 22px; source: Recover.step == "saved" ? @image-url("../../assets/icons/check.svg") : @image-url("../../assets/icons/key.svg"); colorize: Theme.accent-text; } }
+                }
+                Text {
+                    height: 30.44px;
+                    text: Recover.step == "saved" ? S.rec_doneTitle : Recover.step == "password" ? S.rec_newTitle : S.rec_title;
+                    font-family: "Nunito";
+                    font-weight: 900;
+                    font-size: 21px;
+                    letter-spacing: -0.21px;
+                    color: Theme.text;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                Rectangle { height: 3px; }
+                Text {
+                    text: Recover.step == "saved" ? S.rec_doneText : Recover.step == "password" ? S.rec_newText : S.rec_text;
+                    wrap: word-wrap;
+                    color: Theme.text-2;
+                    font-size: 15px;
+                    line-height-factor: 1.198;
+                    horizontal-alignment: center;
+                }
+                Rectangle { height: 11.25px; }
+                if Recover.step == "key": KeyStep { }
+                if Recover.step == "password": PasswordStep { }
+                if Recover.step == "saved": SavedStep { }
+            }
+            LanguagePicker { locale: root.locale; open <=> root.languages; picked(l) => { root.set-locale(l); } }
+        }
+    }
+}

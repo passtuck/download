@@ -1,0 +1,41 @@
+import { Glyph } from "../../components/glyph.slint";
+import { Panel } from "../../components/panel.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+
+export component LanguagePicker inherits Rectangle {
+    in property <string> locale;
+    in-out property <bool> open;
+    callback picked(string);
+    x: 334.89px;
+    y: 13px;
+    width: 51.11px;
+    height: 22px;
+    Rectangle {
+        x: 12.36px;
+        width: 38.75px;
+        border-radius: 11px;
+        border-width: 1px;
+        border-color: area.has-hover || root.open ? Theme.line : transparent;
+        T { x: 7px; text: root.locale.to-uppercase(); color: area.has-hover || root.open ? Theme.text-2 : Theme.text-3; font-size: 10.2px; font-weight: 600; letter-spacing: 0.408px; lh: 14.78px; overflow: clip; }
+        Glyph { x: 24px; size: 10px; source: @image-url("../../assets/icons/chevronDown.svg"); }
+        area := TouchArea { mouse-cursor: pointer; clicked => { root.open = !root.open; } }
+    }
+    if root.open: Panel {
+        x: 0;
+        y: 26px;
+        width: 51.11px;
+        height: 82px;
+        for l[n] in ["uk", "en", "ru"]: Rectangle {
+            x: 4px;
+            y: 4px + n * 25px;
+            width: 43.11px;
+            height: 24px;
+            border-radius: 5px;
+            background: l == root.locale || pick.has-hover ? Theme.raise-2 : transparent;
+            T { x: 6px; text: l.to-uppercase(); font-size: 10.8px; font-weight: 600; letter-spacing: 0.432px; lh: 15.64px; overflow: clip; }
+            if l == root.locale: Glyph { x: 26.11px; size: 11px; source: @image-url("../../assets/icons/check.svg"); colorize: Theme.accent-text; }
+            pick := TouchArea { mouse-cursor: pointer; clicked => { root.open = false; root.picked(l); } }
+        }
+    }
+}

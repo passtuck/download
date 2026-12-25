@@ -1,0 +1,65 @@
+import { Glyph } from "../../components/glyph.slint";
+import { Panel } from "../../components/panel.slint";
+import { T } from "../../components/text.slint";
+import { Tile } from "../../components/tile.slint";
+import { Choice } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Accounts } from "../auth/state.slint";
+import { S } from "strings.slint";
+
+export component MenuRow inherits Rectangle {
+    in property <Choice> choice;
+    in property <image> icon;
+    in property <string> label;
+    in property <length> glyph: 14px;
+    in property <bool> round;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: root.label != "" ? root.label : root.choice.name;
+    height: 36px;
+    border-radius: 10px;
+    background: area.has-hover ? Theme.raise-2 : transparent;
+    if root.label == "": Tile { x: 7.5px; width: 18px; height: 18px; border-radius: root.round ? 9px : 5px; font: root.round ? 8px : 9.3px; letter: root.choice.letter; tile: root.round ? Theme.raise-2 : root.choice.tile; ink: root.round ? Theme.text-2 : root.choice.ink; photo: true; picture: root.choice.picture; }
+    if root.label != "": Rectangle { x: 7.5px; width: 18px; height: 18px; border-radius: 7px; border-width: 1px; border-color: Theme.line-strong; Glyph { source: root.icon; size: root.glyph; colorize: Theme.text-2; } }
+    T { x: 33.75px; width: root.width - 41px - (root.choice.current ? 23px : root.choice.mark == "open" ? 15.5px : root.choice.mark != "" ? 20.5px : 0px); text: root.label != "" ? root.label : root.choice.name; }
+    if root.choice.current: Glyph { x: root.width - 22.5px; size: 15px; source: @image-url("../../assets/icons/check.svg"); colorize: Theme.accent-text; }
+    if root.choice.mark == "open": Rectangle { x: root.width - 15.5px; width: 8px; height: 8px; border-radius: 4px; background: Theme.ok; }
+    if root.choice.mark == "locked": Glyph { x: root.width - 20.5px; size: 13px; source: @image-url("../../assets/icons/lock.svg"); colorize: Theme.accent-text; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component TeamMenu inherits Panel {
+    in property <[Choice]> teams;
+    callback close;
+    callback pick(string);
+    callback create;
+    height: 59px + root.teams.length * 37px - 1px;
+    VerticalLayout {
+        padding: 6px;
+        spacing: 1px;
+        for t in root.teams: MenuRow { choice: t; clicked => { root.close(); root.pick(t.id); } }
+        Rectangle { height: 9px; Rectangle { x: 2px; width: parent.width - 4px; height: 1px; background: Theme.line; } }
+        MenuRow { label: S.ws_newOrg; icon: @image-url("../../assets/icons/plus.svg"); clicked => { root.close(); root.create(); } }
+    }
+}
+
+export component AccountMenu inherits Panel {
+    in property <string> account;
+    in property <string> letter;
+    in property <string> photo;
+    callback close;
+    callback add;
+    callback sign-up;
+    width: 280px;
+    height: 157.97px + Accounts.others.length * 37px;
+    VerticalLayout {
+        padding: 6px;
+        spacing: 1px;
+        Rectangle { height: 24.97px; T { x: 8.25px; y: 6.75px; text: S.acc_title.to-uppercase(); color: Theme.text-3; font-size: 10.5px; font-weight: 600; letter-spacing: 0.525px; lh: 15.22px; } }
+        MenuRow { round: true; choice: { name: root.account, letter: root.letter, current: true, picture: root.photo }; clicked => { root.close(); } }
+        for a in Accounts.others: MenuRow { choice: a; clicked => { root.close(); Accounts.switch(a.id); } }
+        Rectangle { height: 9px; Rectangle { x: 2px; width: parent.width - 4px; height: 1px; background: Theme.line; } }
+        MenuRow { label: S.acc_add; icon: @image-url("../../assets/icons/plus.svg"); clicked => { root.close(); root.add(); } }
+        MenuRow { label: S.acc_create; icon: @image-url("../../assets/icons/user.svg"); glyph: 13px; clicked => { root.close(); root.sign-up(); } }
+    }
+}

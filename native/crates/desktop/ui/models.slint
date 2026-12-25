@@ -1,0 +1,22 @@
+export enum TreeKind { head, favorites, folder, group, item, empty }
+export struct TreeRow { kind: TreeKind, id: string, folder: string, name: string, indent: length, height: length, open: bool, active: bool, locked: bool, count: int, manage: bool, drag: bool, faded: bool, create: bool, restricted: bool, rotate: int, submitted: int, letter: string, tile: color, ink: color, picture: string, brand: string, flag: string }
+export struct Issues { breached: bool, weak: bool, reused: bool, rotate: bool, old: bool }
+export struct Notice { icon: image, title: string, text: string, danger: bool }
+export struct ItemRow { id: string, name: string, sub: string, kind: string, letter: string, tile: color, ink: color, picture: string, brand: string, flag: string, days: string, soon: bool, badge: image, tone: string, checked: bool, issues: Issues, head: string, picked: bool, faded: bool }
+export struct Span { y: length, height: length }
+export struct FieldRow { key: string, label: string, value: string, icon: image, secret: bool, shown: bool, link: bool, mono: bool, totp: bool, left: int, strength: string }
+export struct NavRow { id: string, label: string, icon: image, count: int }
+export struct Detail { id: string, name: string, kind: string, letter: string, tile: color, ink: color, picture: string, brand: string, site: string, favorite: bool, can-edit: bool, can-delete: bool, can-move: bool, in-collection: bool, has-notes: bool, notes: string, notes-shown: bool, updated: string, created: string, rotate: bool, pending: string, can-withdraw: bool }
+export struct Ask { shown: bool, title: string, text: string, action: string, kind: string, id: string, name: string }
+export struct Form { note: string, action: string, shown: bool, kind: string, id: string, title: string, placeholder: string, choose: bool, busy: bool }
+export struct Choice { id: string, name: string, letter: string, tile: color, ink: color, picture: string, current: bool, group: string, mark: string }
+export struct DayCell { text: string, enabled: bool, outside: bool, on: bool, today: bool }
+export struct TypeRow { id: string, label: string, icon: image, on: bool }
+export struct EditRow { key: string, label: string, icon: image, kind: string, placeholder: string, value: string, mono: bool, toggles: bool, shown: bool, level: string, level-text: string, warn: string, generator: bool }
+export struct PasskeyRow { id: string, label: string }
+export struct Gen { value: string, length: int, lower: bool, upper: bool, digits: bool, symbols: bool }
+export struct CardView { shown: bool, brand: string, bank: string, number: string, revealed: bool, holder: string, expiry: string, state: string, status: string, last4: string, has-number: bool, has-cvv: bool, has-holder: bool }
+export struct DraftView { active: bool, is-new: bool, kind: string, kind-label: string, letter: string, tile: color, ink: color, picture: string, brand: string, saving: bool, error: string, note-placeholder: string, name-placeholder: string, passkey-removed: bool }
+export struct FolderView { id: string, name: string, group: string, restricted: bool, submitted: int, can-create: bool, can-manage: bool, can-drag: bool, collection: bool, group-view: bool, filter: bool, empty-title: string, empty-text: string }
+export struct TrashView { name: string, kind: string, folder: bool, letter: string, tile: color, ink: color, picture: string, brand: string, place: string, by: string, deleted: string, purge: string, left: string, busy: bool }
+export struct SessionRow { id: string, name: string, info: string, icon: image, current: bool, label: string }

@@ -1,0 +1,99 @@
+import { Btn, IconBtn } from "../../components/button.slint";
+import { Field } from "../../components/field.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { PickList, SmallPicker } from "../../components/picker.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Badge, Card, CardTitle, Face, Line, Small, Words } from "parts.slint";
+import { Team } from "state.slint";
+import { S } from "strings.slint";
+
+export component Members inherits Rectangle {
+    property <string> open;
+    property <int> open-current;
+    in property <length> bottom;
+    property <length> open-y;
+    property <length> open-right;
+    preferred-height: lines.preferred-height;
+
+    function show(id: string, current: int, right: length, y: length) {
+        if (root.open == id) {
+            root.open = "";
+        } else {
+            root.open-current = current;
+            root.open-right = right - root.absolute-position.x;
+            root.open-y = y - root.absolute-position.y;
+            root.open = id;
+        }
+    }
+
+    lines := VerticalLayout {
+        y: 0;
+        height: self.preferred-height;
+        spacing: 15px;
+        if Team.can-add: Card {
+            CardTitle { text: S.team_addTitle; }
+            Text { text: S.team_addHint; color: Theme.text-2; font-size: 11.7px; wrap: word-wrap; line-height-factor: 1.198; }
+            HorizontalLayout {
+                spacing: 7.5px;
+                height: 41.06px;
+                Field { height: 41.06px; horizontal-stretch: 1; ink: Theme.text; label: S.team_emailPh; placeholder: S.team_emailPh; text <=> Team.add-email; accepted => { Team.add(); } }
+                VerticalLayout {
+                    alignment: start;
+                    pick := SmallPicker { text: Team.role-options.length > Team.add-role ? Team.role-options[Team.add-role].name : ""; open: root.open == "+"; clicked => { root.show("+", Team.add-role, self.absolute-position.x + self.width, self.absolute-position.y); } }
+                }
+                VerticalLayout { alignment: start; Btn { pad: 13px; primary: true; has-icon: true; glyph: 16px; icon: @image-url("../../assets/icons/plus.svg"); enabled: !Team.busy && Team.add-email != "" && Team.role-options.length > 0; text: S.team_add; clicked => { Team.add(); } } }
+            }
+        }
+        Card {
+            CardTitle { text: S.team_members + " · " + Team.active; }
+            if Team.members-limit != "": Small { text: Team.members-limit; color: Team.members-full ? Theme.warn : Theme.text-2; }
+            if Team.totp-limit != "": Small { text: Team.totp-limit; color: Team.totp-full ? Theme.warn : Theme.text-2; }
+            if Team.owner: HorizontalLayout { alignment: start; Btn { pad: 13px; has-icon: true; glyph: 16px; icon: @image-url("../../assets/icons/card.svg"); text: S.bill_title; clicked => { Team.open-tab("plan"); } } }
+            VerticalLayout {
+                for m[n] in Team.members: Line {
+                    first: n == 0;
+                    opacity: m.pending ? 0.6 : 1;
+                    VerticalLayout { alignment: center; Face { letter: m.letter; picture: m.picture; } }
+                    Words { title: m.email; mark: m.you ? "(" + S.team_you + ")" : ""; info: m.info; ink: m.pending ? Theme.text-3 : Theme.text; }
+                    if !m.assign: VerticalLayout { alignment: center; Badge { text: m.role; } }
+                    if m.assign: VerticalLayout { alignment: center; SmallPicker { text: m.role; open: root.open == m.id; clicked => { if (!Team.busy) { root.show(m.id, m.current, self.absolute-position.x + self.width, self.absolute-position.y); } } } }
+                    if m.remove: VerticalLayout { alignment: center; IconBtn { danger: true; icon: @image-url("../../assets/icons/logout.svg"); hint: S.team_removeTitle; clicked => { if (!Team.busy) { Team.remove(m.id); } } } }
+                }
+            }
+        }
+        if Team.invites.length > 0: Card {
+            CardTitle { text: S.team_awaiting; }
+            VerticalLayout {
+                for i[n] in Team.invites: Line {
+                    first: n == 0;
+                    VerticalLayout { alignment: center; Rectangle { width: 26px; height: 26px; border-radius: 9px; background: Theme.raise-2; Glyph { size: 14px; source: @image-url("../../assets/icons/clock.svg"); colorize: Theme.text-2; } } }
+                    Words { title: i.name; info: i.info; }
+                    VerticalLayout { alignment: center; Btn { pad: 13px; enabled: !Team.busy; text: S.common_cancel; clicked => { Team.revoke-invite(i.id); } } }
+                }
+            }
+        }
+        if Team.former.length > 0: Card {
+            CardTitle { text: S.team_former; }
+            VerticalLayout {
+                for m[n] in Team.former: Line {
+                    first: n == 0;
+                    Words { title: m.name; info: m.info; }
+                    VerticalLayout { alignment: center; Btn { pad: 13px; enabled: !Team.busy; text: S.team_report; clicked => { Team.report(m.id); } } }
+                }
+            }
+        }
+    }
+    if root.open != "": TouchArea { x: -3000px; y: -3000px; width: root.width + 6000px; height: root.height + 6000px; clicked => { root.open = ""; } }
+    if root.open != "": PickList {
+        x: root.open-right - self.width;
+        y: root.absolute-position.y + root.open-y + 42px + self.height > root.bottom ? root.open-y - 4px - self.height : root.open-y + 42px;
+        width: 210px;
+        options: root.open == "+" ? Team.role-options : Team.assign-options;
+        current: root.open-current;
+        picked(n) => {
+            if (root.open == "+") { Team.add-role = n; } else { Team.set-role(root.open, n); }
+            root.open = "";
+        }
+    }
+}

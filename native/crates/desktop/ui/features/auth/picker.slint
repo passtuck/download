@@ -1,0 +1,35 @@
+import { Btn, IconBtn, Link } from "../../components/button.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { T } from "../../components/text.slint";
+import { Tile } from "../../components/tile.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Accounts } from "state.slint";
+import { S } from "strings.slint";
+
+export component AccountPicker inherits VerticalLayout {
+    in property <string> error;
+    callback create;
+    for a[n] in Accounts.picks: VerticalLayout {
+        padding-top: n == 0 ? 0px : 6px;
+        Rectangle {
+            height: 52px;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: area.has-hover || remove.has-hover ? Theme.line-strong : Theme.line;
+            background: Theme.field;
+            accessible-role: button;
+            accessible-label: a.name;
+            accessible-action-default => { Accounts.switch(a.id); }
+            area := TouchArea { mouse-cursor: pointer; clicked => { Accounts.switch(a.id); } }
+            Tile { x: 12.25px; width: 34px; height: 34px; letter: a.letter; tile: a.tile; ink: a.ink; }
+            T { x: 56px; width: parent.width - 131.25px; text: a.name; }
+            Glyph { x: parent.width - 65.5px; size: 14px; source: @image-url("../../assets/icons/chevron.svg"); colorize: Theme.text-3; }
+            remove := IconBtn { x: parent.width - 40.25px; glyph: 14px; icon: @image-url("../../assets/icons/close.svg"); hint: S.auth_forget; clicked => { Accounts.forget(a.id); } }
+        }
+    }
+    if root.error != "": VerticalLayout { padding-top: 9.75px; Text { text: root.error; color: Theme.danger; font-size: 12.75px; line-height-factor: 1.2; wrap: word-wrap; } }
+    Rectangle { height: 9.75px; }
+    Btn { height: 40px; has-icon: true; glyph: 15px; icon: @image-url("../../assets/icons/plus.svg"); text: S.auth_otherAccount; clicked => { Accounts.choose(false); } }
+    Rectangle { height: 9.75px; }
+    HorizontalLayout { height: 19.48px; alignment: center; Link { text: S.auth_createNew; font: 13.125px; lh: 19.03px; clicked => { root.create(); } } }
+}

@@ -1,0 +1,9 @@
+import { Chip } from "../../components/filter-chip.slint";
+import { Approvals } from "state.slint";
+import { S } from "strings.slint";
+
+export component ApprovalFilters inherits Rectangle {
+    height: 28px;
+    waiting := Chip { x: 0; y: 0; on: Approvals.filter == 0; text: S.chg_tab_pending; amount: Approvals.counts[0]; clicked => { Approvals.pick(0); } }
+    Chip { x: waiting.width + 4.5px; y: 0; on: Approvals.filter == 1; text: S.chg_tab_history; amount: Approvals.counts[1]; clicked => { Approvals.pick(1); } }
+}

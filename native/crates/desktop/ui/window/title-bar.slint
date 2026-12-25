@@ -1,0 +1,35 @@
+import { Theme } from "../theme/theme.slint";
+import { S } from "strings.slint";
+
+export component Control inherits Rectangle {
+    in property <string> shape;
+    in property <string> hint;
+    in property <bool> close;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: root.hint;
+    width: 46px;
+    height: 40px;
+    background: !area.has-hover ? transparent : root.close ? #e81123 : Theme.raise-2;
+    Path { width: 10px; height: 10px; viewbox-width: 10; viewbox-height: 10; commands: root.shape; stroke: area.has-hover ? (root.close ? white : Theme.text) : Theme.text-2; stroke-width: 1px; }
+    area := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component TitleBar inherits Rectangle {
+    callback drag;
+    callback minimize;
+    callback maximize;
+    callback quit;
+    height: 40px;
+    TouchArea {
+        pointer-event(e) => { if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) { root.drag(); } }
+        double-clicked => { root.maximize(); }
+    }
+    Image { x: 13.5px; y: 10px; width: 57px; height: 20px; source: Theme.dark ? @image-url("../assets/icons/wordmark.svg") : @image-url("../assets/icons/wordmarkLight.svg"); }
+    HorizontalLayout {
+        alignment: end;
+        Control { shape: "M 0 5 L 10 5"; hint: "Minimize"; clicked => { root.minimize(); } }
+        Control { shape: "M 0.5 0.5 L 9.5 0.5 L 9.5 9.5 L 0.5 9.5 Z"; hint: "Maximize"; clicked => { root.maximize(); } }
+        Control { shape: "M 0 0 L 10 10 M 10 0 L 0 10"; hint: S.common_close; close: true; clicked => { root.quit(); } }
+    }
+}

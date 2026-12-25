@@ -1,0 +1,35 @@
+import { IconBtn, Btn } from "../../components/button.slint";
+import { Panel } from "../../components/panel.slint";
+import { Title } from "../../components/text.slint";
+import { Ask } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { S } from "strings.slint";
+
+export component ConfirmDialog inherits Rectangle {
+    in property <Ask> ask;
+    callback close;
+    callback confirm;
+    background: #0808078c;
+    TouchArea { clicked => { root.close(); } }
+    Panel {
+        width: min(440px, parent.width - 30px);
+        height: ask-body.preferred-height;
+        border-radius: 20px;
+        border-color: Theme.line;
+        TouchArea { }
+        ask-body := VerticalLayout {
+            padding: 21.25px;
+            Rectangle { height: 34px; Title { x: 0; y: 4.5px; width: parent.width - 40px; text: root.ask.title; } IconBtn { x: parent.width - 34px; icon: @image-url("../../assets/icons/close.svg"); hint: S.common_close; clicked => { root.close(); } } }
+            Rectangle { height: 15.75px; }
+            Text { text: root.ask.text; color: Theme.text-2; font-size: 15px; wrap: word-wrap; line-height-factor: 1.2; }
+            Rectangle { height: 13.5px; }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 7.5px;
+                cancel := Btn { text: S.common_cancel; clicked => { root.close(); } }
+                Btn { text: root.ask.action; primary: root.ask.kind == "plan-change"; solid-danger: root.ask.kind != "plan-change"; clicked => { root.confirm(); } }
+            }
+        }
+        init => { cancel.focus(); }
+    }
+}

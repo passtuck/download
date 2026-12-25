@@ -1,0 +1,45 @@
+import { Btn } from "../../components/button.slint";
+import { T, Title } from "../../components/text.slint";
+import { Tile } from "../../components/tile.slint";
+import { ItemRow } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Pick } from "state.slint";
+import { S } from "strings.slint";
+
+export component PickedCol inherits Rectangle {
+    in property <bool> demo;
+    in property <[ItemRow]> stack: Pick.stack;
+    in property <string> title: Pick.title;
+    in property <string> hint: Pick.hint;
+    in property <bool> can-move: Pick.can-move;
+    VerticalLayout {
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 34px + (root.stack.length - 1) * 22px;
+                height: 34px;
+                for i[n] in root.stack: Rectangle {
+                    x: n * 22px;
+                    width: 34px;
+                    height: 34px;
+                    Rectangle { x: -3px; y: -3px; width: 40px; height: 40px; border-radius: 15px; background: Theme.panel; }
+                    Tile { width: 34px; height: 34px; letter: i.letter; tile: i.tile; ink: i.ink; brand: i.brand; picture: i.picture; }
+                }
+            }
+        }
+        Rectangle { height: 16.5px; }
+        HorizontalLayout { alignment: center; Title { text: root.title; } }
+        Rectangle { height: 9px; }
+        HorizontalLayout { alignment: center; Text { width: min(320px, root.width - 40px); text: root.hint; wrap: word-wrap; horizontal-alignment: center; color: Theme.text-2; font-size: 13.125px; line-height-factor: 1.198; } }
+        Rectangle { height: 16.5px; }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 7.5px;
+            if root.can-move: Btn { primary: true; has-icon: true; glyph: 16px; icon: @image-url("../../assets/icons/folder.svg"); text: S.sel_move; clicked => { Pick.move(); } }
+            Btn { pad: 13px; tint: Theme.text-2; text: S.sel_clear; clicked => { Pick.clear(); } }
+        }
+        if !root.demo: Rectangle { height: 20.25px; }
+        if !root.demo: HorizontalLayout { alignment: center; Text { width: min(320px, root.width - 40px); text: S.sel_keys; wrap: word-wrap; horizontal-alignment: center; color: Theme.text-3; font-size: 13.125px; line-height-factor: 1.198; } }
+    }
+}

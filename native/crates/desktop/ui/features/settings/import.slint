@@ -1,0 +1,150 @@
+import { Btn } from "../../components/button.slint";
+import { Field } from "../../components/field.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Choose } from "boxes.slint";
+import { Options } from "options.slint";
+import { Label, Note, Status, Sub } from "parts.slint";
+import { Settings } from "state.slint";
+import { S } from "strings.slint";
+
+component DropZone inherits Rectangle {
+    property <bool> lit: area.has-hover || keys.has-focus || Settings.dropping;
+    accessible-role: button;
+    accessible-label: S.imp_drop;
+    accessible-action-default => { Settings.choose-file(); }
+    min-height: words.min-height;
+    border-radius: 18px;
+    border-width: 1px;
+    border-color: root.lit ? Theme.accent : Theme.line-strong;
+    background: root.lit ? Theme.accent-soft : transparent;
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == " " || e.text == Key.Return) { Settings.choose-file(); return accept; }
+            reject
+        }
+    }
+    words := VerticalLayout {
+        padding: 16px;
+        padding-top: 34px;
+        padding-bottom: 34px;
+        HorizontalLayout { alignment: center; Rectangle { width: 40px; height: 40px; border-radius: 12px; background: Theme.accent-soft; Glyph { size: 20px; source: @image-url("../../assets/icons/upload.svg"); colorize: Theme.accent-text; } } }
+        Rectangle { height: 9.75px; }
+        Text { text: S.imp_drop; color: Theme.text; font-size: 15px; font-weight: 600; horizontal-alignment: center; wrap: word-wrap; line-height-factor: 1.198; }
+        Rectangle { height: 5.25px; }
+        Note { text: S.imp_formats; horizontal-alignment: center; }
+    }
+    area := TouchArea { mouse-cursor: pointer; clicked => { Settings.choose-file(); } }
+}
+
+component Badge inherits Rectangle {
+    in property <image> icon;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: Theme.accent-soft;
+    Glyph { size: 16px; source: root.icon; colorize: Theme.accent-text; }
+}
+
+component Card inherits Rectangle {
+    min-height: inside.min-height;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: Theme.line;
+    inside := HorizontalLayout {
+        padding: 13px;
+        padding-left: 14.5px;
+        padding-right: 14.5px;
+        spacing: 10.5px;
+        @children
+    }
+}
+
+component Locked inherits Card {
+    init => { password.focus(); }
+    VerticalLayout { alignment: start; Badge { icon: @image-url("../../assets/icons/lock.svg"); } }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 6.75px;
+        T { min-width: 0px; preferred-width: 0px; text: Settings.file-name; font-size: 15px; font-weight: 600; lh: 21.75px; }
+        Note { text: S.imp_lockedHint; }
+        password := Field { height: 41.06px; password: true; eye: false; ink: Theme.text; label: S.exp_filePassword; placeholder: S.exp_filePassword; text <=> Settings.current; accepted => { Settings.unlock-file(); } }
+    }
+    VerticalLayout {
+        alignment: start;
+        HorizontalLayout {
+            spacing: 6px;
+            Btn { pad: 13px; primary: true; text: S.imp_unlockFile; enabled: !Settings.busy && Settings.current != ""; clicked => { Settings.unlock-file(); } }
+            Btn { pad: 13px; text: S.common_cancel; enabled: !Settings.busy; clicked => { Settings.cancel-file(); } }
+        }
+    }
+}
+
+component Found inherits Card {
+    VerticalLayout { alignment: center; Badge { icon: @image-url("../../assets/icons/note.svg"); } }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 2.25px;
+        T { min-width: 0px; preferred-width: 0px; text: Settings.file-name; font-size: 15px; font-weight: 600; lh: 21.75px; }
+        Note { text: Settings.file-info; }
+    }
+    VerticalLayout { alignment: center; Btn { pad: 13px; text: S.imp_otherFile; enabled: !Settings.busy; clicked => { Settings.choose-file(); } } }
+}
+
+component Progress inherits Rectangle {
+    height: 32px;
+    border-radius: 10px;
+    clip: true;
+    background: Theme.raise-2;
+    accessible-role: progress-indicator;
+    accessible-label: Settings.progress-text;
+    accessible-value: Settings.progress;
+    Rectangle { x: 0; width: parent.width * Settings.progress; background: Theme.accent-soft; animate width { duration: 300ms; } }
+    Text { text: Settings.progress-text; color: Theme.text-2; font-size: 12px; font-weight: 400; }
+}
+
+component Run inherits Rectangle {
+    property <bool> wide: go.preferred-width + 15px + probe.preferred-width <= root.width;
+    height: root.wide ? 38px : 47px + safe.preferred-height;
+    go := Btn { x: 0; y: 0; width: self.preferred-width; pad: 13px; primary: true; has-icon: true; glyph: 15px; icon: @image-url("../../assets/icons/upload.svg"); text: Settings.import-text; enabled: !Settings.busy && (Settings.place != 2 || Settings.import-folders.length > 0); clicked => { Settings.import(); } }
+    probe := Note { visible: false; text: S.imp_safe; wrap: no-wrap; }
+    safe := Note { x: root.wide ? go.width + 15px : 0px; y: root.wide ? 10.3px : 47px; width: root.width - self.x; text: S.imp_safe; }
+}
+
+export component Import inherits VerticalLayout {
+    alignment: start;
+    spacing: 13.5px;
+    Note { text: S.imp_intro; }
+    if Settings.file-step == "": DropZone { }
+    if Settings.file-step == "": Note { text: Settings.supported; }
+    if Settings.file-step == "": Note { text: S.imp_howto; }
+    if Settings.file-step == "locked": Locked { }
+    if Settings.file-step == "ready": Found { }
+    if Settings.file-step == "ready": VerticalLayout { padding-top: -12.75px; padding-bottom: 0px; Sub { text: S.imp_where; } }
+    if Settings.file-step == "ready": Options {
+        icons: [@image-url("../../assets/icons/group.svg"), @image-url("../../assets/icons/plus.svg"), @image-url("../../assets/icons/folder.svg")];
+        titles: [S.imp_keepStructure, S.imp_newFolder, S.imp_existing];
+        texts: [Settings.structure-hint, S.imp_newFolderHint, S.imp_existingHint];
+        current: Settings.place;
+        enabled: !Settings.busy;
+        pair: Settings.can-create;
+        last: Settings.import-folders.length > 0;
+        picked(n) => { Settings.pick-place(n); }
+    }
+    if Settings.file-step == "ready" && Settings.place == 1: VerticalLayout {
+        spacing: 6px;
+        Label { text: S.imp_folderName; }
+        Field { height: 40px; ink: Theme.text; label: S.imp_folderName; text <=> Settings.new-folder; accepted => { Settings.import(); } }
+    }
+    if Settings.file-step == "ready" && Settings.place == 2: VerticalLayout {
+        spacing: 6px;
+        z: 1;
+        Label { text: S.imp_folder; }
+        Choose { up: true; options: Settings.import-folders; current: Settings.import-folder; picked(n) => { Settings.import-folder = n; } }
+    }
+    if Settings.progress-text != "": Progress { }
+    if Settings.file-step == "ready": Run { }
+    if Settings.error != "" || Settings.message != "": Status { }
+}

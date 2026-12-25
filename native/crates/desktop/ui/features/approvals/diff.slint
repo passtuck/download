@@ -1,0 +1,95 @@
+import { Glyph } from "../../components/glyph.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Approvals, DiffRow } from "state.slint";
+import { S } from "strings.slint";
+
+component Words inherits Text {
+    in property <bool> mono;
+    width: 100%;
+    color: Theme.text;
+    wrap: word-wrap;
+    font-family: root.mono ? "JetBrains Mono" : "Inter";
+    font-size: root.mono ? 12.42px : 13.5px;
+    line-height-factor: root.mono ? 1.194 : 1.198;
+}
+
+component Old inherits VerticalLayout {
+    in property <[string]> lines;
+    in property <bool> none;
+    in property <bool> mono;
+    alignment: start;
+    if root.none: Words { text: "—"; color: Theme.text-3; }
+    for line in root.none ? [] : root.lines: Rectangle {
+        height: words.preferred-height;
+        words := Words { y: 0; text: line; mono: root.mono; color: Theme.danger; }
+        measure := Text { visible: false; text: line; font-family: words.font-family; font-size: words.font-size; }
+        property <length> step: 19.57px;
+        for n in max(1, round(self.height / self.step)): Rectangle {
+            x: 0;
+            y: n * parent.step + 9.6px;
+            width: min(parent.width, measure.preferred-width);
+            height: 1px;
+            background: Theme.danger.with-alpha(0.5);
+        }
+    }
+}
+
+component Heading inherits T {
+    color: Theme.text-3;
+    font-size: 11.25px;
+    font-weight: 600;
+    letter-spacing: 0.45px;
+    lh: 16.31px;
+}
+
+export component Diff inherits Rectangle {
+    in property <bool> narrow;
+    property <bool> update: Approvals.view.update;
+    property <length> inner: root.width - 29px;
+    property <length> gap: 11.25px;
+    property <length> first: root.narrow ? 0px : max(105px, (root.inner - root.gap * (root.update ? 2 : 1)) * 0.7 / 2.7);
+    property <length> half: root.narrow ? (root.inner - root.gap) / 2 : (root.inner - root.first - root.gap * 2) / 2;
+    property <length> value-x: 13.5px + (root.narrow ? 0px : root.first + root.gap);
+    property <length> value-w: root.update ? root.half : root.inner - (root.narrow ? 0px : root.first + root.gap);
+    border-radius: 20px;
+    background: Theme.panel;
+    VerticalLayout {
+        padding: 1px;
+        Rectangle {
+            height: root.narrow ? 61.88px : 34.31px;
+            border-top-left-radius: 19px;
+            border-top-right-radius: 19px;
+            background: Theme.raise;
+            Heading { x: 13.5px; y: 9px; text: S.chg_field.to-uppercase(); }
+            Heading { x: root.value-x; y: root.narrow ? 36.56px : 9px; text: (root.update ? S.chg_before : Approvals.view.heading).to-uppercase(); }
+            if root.update: Heading { x: root.value-x + root.half + root.gap; y: root.narrow ? 36.56px : 9px; text: S.chg_after.to-uppercase(); }
+        }
+        for r in Approvals.rows: Rectangle {
+            property <length> value-y: root.narrow ? 40.81px : 10px;
+            property <length> tall: max(19.57px, root.update ? max(old.preferred-height, new.preferred-height) : new.preferred-height);
+            height: self.value-y + self.tall + 9px;
+            Rectangle { y: 0; height: 1px; background: Theme.line; }
+            T { x: 13.5px; y: 10px; width: root.narrow ? root.inner : root.first; text: r.label; color: Theme.text-2; font-size: 13.5px; font-weight: 400; lh: 19.57px; }
+            old := Old { x: root.value-x; y: parent.value-y; width: root.half; visible: root.update; lines: r.before; none: r.no-before; mono: r.mono; }
+            new := Words { x: root.value-x + (root.update ? root.half + root.gap : 0px); y: parent.value-y; width: root.value-w; text: r.no-after ? "—" : r.after; mono: r.mono && !r.no-after; color: r.no-after ? Theme.text-3 : root.update ? Theme.ok : Theme.text; }
+        }
+        if root.update && Approvals.rows.length == 0: Rectangle {
+            height: same.preferred-height + 19px;
+            Rectangle { y: 0; height: 1px; background: Theme.line; }
+            same := Text { x: 13.5px; y: 10px; width: root.inner; text: S.chg_noDiff; color: Theme.text-2; font-size: 11.7px; wrap: word-wrap; line-height-factor: 1.198; }
+        }
+        if Approvals.view.secrets: Rectangle {
+            height: 38px;
+            accessible-role: button;
+            accessible-label: reveal.text;
+            accessible-action-default => { Approvals.reveal(); }
+            Glyph { x: 13.5px; y: 11.25px; size: 14px; source: Approvals.revealed ? @image-url("../../assets/icons/eyeOff.svg") : @image-url("../../assets/icons/eye.svg"); colorize: Theme.accent-text; }
+            reveal := T { x: 32.75px; y: 9px; text: Approvals.revealed ? S.chg_hideSecrets : S.chg_showSecrets; color: Theme.accent-text; font-size: 12.75px; lh: 18.49px; overflow: clip; }
+            if area.has-hover: Rectangle { x: reveal.x; y: 26.5px; width: reveal.width; height: 1px; background: Theme.accent-text; }
+            area := TouchArea { x: 13.5px; y: 9px; width: reveal.x + reveal.width - 13.5px; height: 18.5px; mouse-cursor: pointer; clicked => { Approvals.reveal(); } }
+        }
+        if Approvals.error != "": VerticalLayout { padding: 13.5px; padding-top: 0px; Text { text: Approvals.error; color: Theme.danger; font-size: 12.75px; wrap: word-wrap; } }
+    }
+    Rectangle { border-radius: 20px; border-width: 1px; border-color: Theme.line; }
+}

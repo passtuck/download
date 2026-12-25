@@ -1,0 +1,81 @@
+import { Glyph } from "../../components/glyph.slint";
+import { Panel } from "../../components/panel.slint";
+import { PickList } from "../../components/picker.slint";
+import { T } from "../../components/text.slint";
+import { Choice } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { MenuRow } from "../sidebar/menus.slint";
+import { Mini } from "state.slint";
+import { S } from "strings.slint";
+
+component Line inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    height: 34px;
+    border-radius: 10px;
+    background: area.has-hover ? Theme.raise-2 : transparent;
+    Glyph { x: 8.25px; size: 15px; source: root.icon; colorize: Theme.text-2; }
+    T { x: 33.75px; width: root.width - 41px; text: root.text; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { Mini.menu = ""; root.clicked(); } }
+}
+
+component Rule inherits Rectangle {
+    height: 9px;
+    Rectangle { x: 2px; width: parent.width - 4px; height: 1px; background: Theme.line; }
+}
+
+export component MiniMenus inherits Rectangle {
+    in property <string> account;
+    in property <[Choice]> teams;
+    callback web;
+    callback lock;
+    callback pick-team(string);
+
+    TouchArea { clicked => { Mini.menu = ""; } }
+    if Mini.menu == "main": Panel {
+        x: 12px;
+        y: 50px;
+        width: 250px;
+        height: rows.preferred-height;
+        TouchArea { }
+        rows := VerticalLayout {
+            padding: 6px;
+            spacing: 1px;
+            Rectangle { height: 34px; Image { x: 8px; y: 8px; width: 62px; height: 22px; source: Theme.dark ? @image-url("../../assets/icons/wordmark.svg") : @image-url("../../assets/icons/wordmarkLight.svg"); } }
+            Rectangle { height: 26px; T { x: 8.25px; width: parent.width - 16.5px; text: root.account; color: Theme.text-3; font-size: 12px; lh: 17.4px; } }
+            Rule { }
+            Line { text: S.mini_expand; icon: @image-url("../../assets/icons/expand.svg"); clicked => { Mini.expand(); } }
+            Line { text: S.mini_web; icon: @image-url("../../assets/icons/external.svg"); clicked => { root.web(); } }
+            Line { text: S.ws_settings; icon: @image-url("../../assets/icons/settings.svg"); clicked => { Mini.settings(); } }
+            if root.teams.length > 1: Rule { }
+            if root.teams.length > 1: Flickable {
+                height: min(4, root.teams.length) * 37px - 1px;
+                content-height: root.teams.length * 37px - 1px;
+                for t[n] in root.teams: MenuRow { y: n * 37px; width: parent.width; choice: t; clicked => { Mini.menu = ""; root.pick-team(t.id); } }
+            }
+            Rule { }
+            Line { text: S.mini_lock; icon: @image-url("../../assets/icons/lock.svg"); clicked => { root.lock(); } }
+        }
+    }
+    if Mini.menu == "folder": PickList { x: 52px; y: 52px; width: 230px; options: Mini.folders; current: Mini.folder; picked(n) => { Mini.menu = ""; Mini.pick-folder(n); } }
+    if Mini.menu == "kind": PickList { x: 8px; y: 107px; width: 210px; options: Mini.kinds; current: Mini.kind; picked(n) => { Mini.menu = ""; Mini.pick-kind(n); } }
+    if Mini.menu == "sort": PickList { x: 138px; y: 107px; width: 170px; options: Mini.sorts; current: Mini.sort; picked(n) => { Mini.menu = ""; Mini.pick-sort(n); } }
+    if Mini.menu == "place": PickList { x: 268.75px; y: 128px; width: root.width - 287.5px; options: Mini.places; current: Mini.place; picked(n) => { Mini.menu = ""; Mini.pick-place(n); } }
+    if Mini.menu == "create": Panel {
+        x: root.width - 262px;
+        y: 50px;
+        width: 250px;
+        height: kinds.preferred-height;
+        TouchArea { }
+        kinds := VerticalLayout {
+            padding: 6px;
+            spacing: 1px;
+            Rectangle { height: 24.97px; T { x: 8.25px; y: 6.75px; width: parent.width - 16.5px; text: S.mini_create.to-uppercase(); color: Theme.text-3; font-size: 10.5px; font-weight: 600; letter-spacing: 0.525px; lh: 15.22px; } }
+            for k in Mini.types: Line { text: k.label; icon: k.icon; clicked => { Mini.create(k.id); } }
+        }
+    }
+}

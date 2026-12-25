@@ -1,0 +1,34 @@
+import { Theme } from "../theme/theme.slint";
+import { T } from "text.slint";
+
+export component Area inherits Rectangle {
+    in property <string> placeholder;
+    in property <string> label;
+    in property <length> least: 84px;
+    in property <length> rise: 9px;
+    in-out property <string> text <=> input.text;
+    callback edited;
+    callback left;
+    min-height: max(root.least, input.preferred-height + 18px);
+    forward-focus: input;
+    if input.has-focus: Rectangle { x: -3px; y: -3px; width: root.width + 6px; height: root.height + 6px; border-radius: 17px; background: Theme.accent-soft; }
+    Rectangle { border-radius: 14px; background: Theme.field; border-width: 1px; border-color: input.has-focus ? Theme.lilac : Theme.line; }
+    TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }
+    if input.text == "" && input.preedit-text == "": T { x: 14.5px; y: root.rise; width: root.width - 29px; text: root.placeholder; color: Theme.text-3; font-size: 13.5px; font-weight: 400; lh: 19.575px; }
+    input := TextInput {
+        x: 14.5px;
+        y: root.rise + 1.5px;
+        width: root.width - 29px;
+        height: root.height - 18px;
+        single-line: false;
+        wrap: word-wrap;
+        color: Theme.text;
+        font-size: 13.5px;
+        selection-background-color: Theme.accent;
+        selection-foreground-color: white;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        edited => { root.edited(); }
+        changed has-focus => { if (!self.has-focus) { root.left(); } }
+    }
+}

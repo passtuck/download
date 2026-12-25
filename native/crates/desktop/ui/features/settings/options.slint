@@ -1,0 +1,56 @@
+import { Glyph } from "../../components/glyph.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Note } from "parts.slint";
+
+component Option inherits Rectangle {
+    in property <image> icon;
+    in property <string> title;
+    in property <string> text;
+    in property <bool> current;
+    in property <bool> enabled: true;
+    callback picked;
+    accessible-role: radio-button;
+    accessible-label: root.title;
+    accessible-checked: root.current;
+    accessible-action-default => { root.picked(); }
+    min-height: words.min-height;
+    opacity: root.enabled ? 1 : 0.55;
+    border-radius: 14px;
+    border-width: root.current ? 2px : 1px;
+    border-color: root.current ? Theme.accent : area.has-hover ? Theme.line-strong : Theme.line;
+    Rectangle { x: 14.5px; y: 15px; width: 16px; height: 16px; border-radius: 8px; border-width: root.current ? 5px : 1px; border-color: root.current ? Theme.accent : Theme.line-strong; }
+    Rectangle { x: 41px; y: 7px; width: 30px; height: 30px; border-radius: 10px; background: Theme.accent-soft; Glyph { size: 16px; source: root.icon; colorize: Theme.accent-text; } }
+    words := VerticalLayout {
+        alignment: start;
+        padding: 13px;
+        padding-left: 81.5px;
+        spacing: 2.25px;
+        Text { text: root.title; color: Theme.text; font-size: 13.125px; font-weight: 600; wrap: word-wrap; line-height-factor: 1.198; }
+        Note { text: root.text; }
+    }
+    area := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.picked(); } }
+}
+
+export component Options inherits Rectangle {
+    in property <[image]> icons;
+    in property <[string]> titles;
+    in property <[string]> texts;
+    in property <int> current;
+    in property <bool> enabled: true;
+    in property <bool> pair: true;
+    in property <bool> last: true;
+    in property <bool> four;
+    in property <bool> third: true;
+    callback picked(int);
+    property <bool> wide: root.width >= 489px && root.pair;
+    property <length> column: root.wide ? (root.width - 9px) / 2 : root.width;
+    property <length> top: !root.pair ? 0px : root.wide ? max(a.min-height, b.min-height) : a.min-height;
+    property <length> upper: !root.pair ? 0px : root.wide ? root.top : a.min-height + 9px + b.min-height;
+    property <length> gap: root.pair && root.last ? 9px : 0px;
+    property <length> low: !root.last ? 0px : root.four && root.wide ? max(c.min-height, d.min-height) : c.min-height;
+    height: root.upper + root.gap + root.low + (root.four && !root.wide ? 9px + d.min-height : 0px);
+    a := Option { visible: root.pair; x: 0; y: 0; width: root.column; height: root.top; icon: root.icons[0]; title: root.titles[0]; text: root.texts[0]; current: root.current == 0; enabled: root.enabled && root.pair; picked => { root.picked(0); } }
+    b := Option { visible: root.pair; x: root.wide ? root.column + 9px : 0px; y: root.wide ? 0px : root.top + 9px; width: root.column; height: root.wide ? root.top : self.min-height; icon: root.icons[1]; title: root.titles[1]; text: root.texts[1]; current: root.current == 1; enabled: root.enabled && root.pair; picked => { root.picked(1); } }
+    c := Option { visible: root.last; x: 0; y: root.upper + root.gap; width: root.column; height: root.low; icon: root.icons[2]; title: root.titles[2]; text: root.texts[2]; current: root.current == 2; enabled: root.enabled && root.last && root.third; picked => { root.picked(2); } }
+    d := Option { visible: root.four; x: root.wide ? root.column + 9px : 0px; y: root.wide ? c.y : c.y + root.low + 9px; width: root.column; height: root.wide ? root.low : self.min-height; icon: root.icons[3]; title: root.titles[3]; text: root.texts[3]; current: root.current == 3; enabled: root.enabled && root.four; picked => { root.picked(3); } }
+}

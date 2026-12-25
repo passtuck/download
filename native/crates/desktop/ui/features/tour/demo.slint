@@ -1,0 +1,119 @@
+import { Btn, IconBtn } from "../../components/button.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { T, Title } from "../../components/text.slint";
+import { CardView } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { DetailCol } from "../items/detail.slint";
+import { ListCol } from "../items/list.slint";
+import { PickedCol } from "../moves/picked.slint";
+import { DemoRow, Tour } from "state.slint";
+import { S } from "strings.slint";
+
+component Folder inherits Rectangle {
+    in property <DemoRow> line;
+    property <float> glow: 0;
+    animate glow { duration: 1400ms; easing: cubic-bezier(0.2, 0.7, 0.2, 1); }
+    height: 32px;
+    opacity: root.line.dragging ? 0.45 : 1;
+    border-radius: 12px;
+    border-width: root.line.drop ? 1px : 0px;
+    border-color: Theme.accent-text;
+    background: root.line.drop ? Theme.accent-soft : root.line.active ? Theme.raise-2 : transparent;
+    if root.line.fresh: Rectangle { border-radius: 12px; background: Theme.accent-soft; opacity: 1 - root.glow; init => { root.glow = 1; } }
+    Glyph { x: 3.5px; size: 13px; source: @image-url("../../assets/icons/chevron.svg"); colorize: Theme.text-3; }
+    Glyph { x: 22.25px; size: 15px; source: @image-url("../../assets/icons/folder.svg"); colorize: root.line.active ? Theme.accent-text : Theme.text-3; }
+    if !root.line.typing: T { x: 44.75px; width: root.width - 52px; text: root.line.name; color: root.line.active ? Theme.text : Theme.text-2; }
+    if root.line.typing: Rectangle {
+        x: 44.75px;
+        width: typed.preferred-width + 16px;
+        height: 22px;
+        border-radius: 7px;
+        border-width: 1px;
+        border-color: Theme.accent-text;
+        background: Theme.field;
+        typed := T { x: 7px; text: root.line.name; color: Theme.text; overflow: clip; }
+        Rectangle { x: 8px + typed.preferred-width; width: 1.5px; height: 13px; background: Theme.accent-text; }
+    }
+}
+
+export component DemoTree inherits Rectangle {
+    background: Theme.chrome;
+    height: Tour.group != "" ? 107.25px : Tour.tree.length * 33px + 6px;
+    if Tour.group != "": Rectangle {
+        y: 5.25px;
+        height: 32px;
+        Glyph { x: 3.5px; size: 13px; source: @image-url("../../assets/icons/chevronDown.svg"); colorize: Theme.text-3; }
+        Glyph { x: 22.25px; size: 15px; source: @image-url("../../assets/icons/group.svg"); colorize: Theme.text-2; }
+        T { x: 44.75px; width: parent.width - 52px; text: Tour.group; color: Theme.text-2; font-size: 12.3px; font-weight: 600; }
+    }
+    for r[n] in Tour.tree: Folder { line: r; x: Tour.group != "" ? 12.75px : 0px; y: Tour.group != "" ? 37.25px + n * 32px : n * 33px; width: root.width - self.x; }
+}
+
+component Pop inherits Rectangle {
+    width: 320px;
+    border-radius: 20px;
+    border-width: 1px;
+    border-color: Theme.line-strong;
+    background: Theme.raise;
+    drop-shadow-blur: 40px;
+    drop-shadow-offset-y: 14px;
+    drop-shadow-color: Theme.shadow;
+}
+
+component PopTitle inherits Title { x: 17px; y: 17px; width: 286px; font-size: 15px; font-weight: 800; letter-spacing: 0px; lh: 21.75px; }
+
+export component DemoMain inherits Rectangle {
+    in property <bool> single;
+    in property <length> list-w;
+    background: Theme.panel;
+    border-radius: 20px;
+    border-width: 1px;
+    border-color: Theme.line;
+    clip: true;
+    if !root.single || Tour.side == "": ListCol { demo: true; x: 1px; y: 1px; width: root.list-w; height: root.height - 2px; folder: Tour.folder; items: Tour.items; current: Tour.current; }
+    if Tour.side == "item": DetailCol { demo: true; x: root.single ? 1px : root.list-w + 1px; y: 1px; width: root.width - 1px - self.x; height: root.height - 2px; detail: Tour.entry; fields: Tour.fields; card: { shown: false }; }
+    if Tour.side == "multi": PickedCol { demo: true; x: root.single ? 1px : root.list-w + 1px; y: 1px; width: root.width - 1px - self.x; height: root.height - 2px; stack: Tour.stack; title: Tour.picked; hint: S.sel_hint; can-move: true; }
+    if Tour.pop == "access": Pop {
+        x: 19px;
+        y: 59px;
+        height: 65.75px + Tour.people.length * 38px - 10px;
+        PopTitle { text: S.project_whoSees; }
+        for p[n] in Tour.people: Rectangle {
+            x: 17px;
+            y: 50.75px + n * 38px;
+            width: 286px;
+            height: 28px;
+            Rectangle { x: 0; width: 28px; height: 28px; border-radius: 14px; background: Theme.raise-2; T { width: 100%; text: p.letter; color: Theme.text-2; font-size: 12px; font-weight: 600; horizontal-alignment: center; overflow: clip; } }
+            T { x: 38px; width: 120px; text: p.name; font-size: 13px; font-weight: 400; lh: 18.85px; }
+            Rectangle {
+                x: parent.width - self.width;
+                width: role.preferred-width + (p.temporary ? 32px : 16px);
+                height: 20.67px;
+                border-radius: 10.33px;
+                background: p.temporary ? Theme.warn-soft : Theme.raise-2;
+                if p.temporary: Glyph { x: 8px; size: 12px; source: @image-url("../../assets/icons/clock.svg"); colorize: Theme.warn; }
+                role := T { x: p.temporary ? 24px : 8px; text: p.role; color: p.temporary ? Theme.warn : Theme.text-2; font-size: 11.5px; font-weight: 400; lh: 16.67px; overflow: clip; }
+            }
+        }
+    }
+    if Tour.pop == "request": Pop {
+        x: 19px;
+        y: 59px;
+        height: 138.72px;
+        PopTitle { text: S.project_requestByLink; }
+        Rectangle {
+            x: 17px;
+            y: 50.75px;
+            width: 286px;
+            height: 44px;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: Theme.line;
+            background: Theme.field;
+            Glyph { x: 13px; size: 14px; source: @image-url("../../assets/icons/link.svg"); colorize: Theme.text-3; }
+            T { x: 35px; width: 204px; text: Tour.link; font-family: "JetBrains Mono"; font-size: 11.96px; font-weight: 400; lh: 17.33px; }
+            IconBtn { x: 247px; glyph: 15px; icon: @image-url("../../assets/icons/copy.svg"); }
+        }
+        T { x: 17px; y: 104.75px; width: 286px; text: Tour.link-note; color: Theme.text-2; font-size: 11.7px; font-weight: 400; lh: 16.97px; }
+    }
+}

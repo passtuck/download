@@ -1,0 +1,84 @@
+import { Btn, IconBtn } from "../../components/button.slint";
+import { Field } from "../../components/field.slint";
+import { Panel } from "../../components/panel.slint";
+import { T, Title } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Choose } from "boxes.slint";
+import { Options } from "options.slint";
+import { Label, Note, Status, Sub } from "parts.slint";
+import { Settings } from "state.slint";
+import { S } from "strings.slint";
+
+export component Unlock inherits VerticalLayout {
+    alignment: start;
+    spacing: 15px;
+    Note { text: S.unl_hint; }
+    Options {
+        icons: [@image-url("../../assets/icons/shield.svg"), @image-url("../../assets/icons/grid.svg"), @image-url("../../assets/icons/clock.svg"), @image-url("../../assets/icons/key.svg")];
+        titles: [S.unl_none, S.unl_pin, S.unl_totp, S.unl_password];
+        texts: [S.unl_noneHint, S.unl_pinHint, Settings.totp ? S.unl_totpHint : S.unl_totpOff, S.unl_passwordHint];
+        current: Settings.method;
+        four: true;
+        third: Settings.totp;
+        picked(n) => { Settings.pick-method(n); }
+    }
+    if Settings.asking < 0 && (Settings.error != "" || Settings.message != ""): Status { }
+    Sub { text: S.set_autoLock; }
+    if Settings.method == 0: Note { text: S.set_autoLockOff; }
+    if Settings.method != 0: VerticalLayout {
+        spacing: 6px;
+        Label { text: S.set_autoLockAfter; }
+        Choose { z: 1; options: Settings.waits; current: Settings.wait; picked(n) => { Settings.pick-wait(n); } }
+        Note { text: Settings.wait-hint; }
+    }
+}
+
+component Entry inherits VerticalLayout {
+    in property <string> label;
+    in-out property <string> text <=> field.text;
+    callback edited;
+    callback accepted;
+    forward-focus: field;
+    spacing: 5.24px;
+    T { text: root.label; color: Theme.text-2; font-size: 12px; lh: 17.4px; }
+    field := Field { height: 41.06px; password: true; eye: false; label: root.label; edited => { root.edited(); } accepted => { root.accepted(); } }
+}
+
+export component UnlockDialog inherits Rectangle {
+    background: #0808078c;
+    TouchArea { clicked => { Settings.cancel-method(); } }
+    Panel {
+        width: min(440px, parent.width - 30px);
+        height: lines.preferred-height;
+        border-radius: 20px;
+        border-color: Theme.line;
+        TouchArea { }
+        lines := VerticalLayout {
+            padding: 21.25px;
+            Rectangle {
+                height: 34px;
+                Title { x: 0; y: 4.5px; width: parent.width - 40px; text: S.unl_confirmTitle; }
+                IconBtn { x: parent.width - 34px; icon: @image-url("../../assets/icons/close.svg"); hint: S.common_close; clicked => { Settings.cancel-method(); } }
+            }
+            Rectangle { height: 15.75px; }
+            Text { text: S.unl_confirmText; color: Theme.text-2; font-size: 12.75px; line-height-factor: 1.198; wrap: word-wrap; min-height: 18.48px; }
+            Rectangle { height: 11.25px; }
+            if Settings.asking == 1: VerticalLayout {
+                spacing: 11.25px;
+                padding-bottom: 11.25px;
+                pin := Entry { label: S.unl_newPin; text <=> Settings.pin; edited => { Settings.pin-edited(); } accepted => { again.focus(); } }
+                again := Entry { label: S.unl_repeatPin; text <=> Settings.pin-repeat; edited => { Settings.pin-edited(); } accepted => { master.focus(); } }
+                init => { pin.focus(); }
+            }
+            master := Entry { label: S.auth_masterPassword; text <=> Settings.current; accepted => { Settings.confirm-method(); } init => { if (Settings.asking != 1) { self.focus(); } } }
+            Rectangle { height: 11.25px; }
+            if Settings.error != "": VerticalLayout { padding-bottom: 11.25px; Status { } }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 7.5px;
+                Btn { pad: 13px; text: S.common_cancel; clicked => { Settings.cancel-method(); } }
+                Btn { pad: 13px; primary: true; enabled: !Settings.busy; text: Settings.busy && !Settings.loading ? S.common_saving : S.common_confirm; clicked => { if (Settings.current == "") { master.focus(); } else { Settings.confirm-method(); } } }
+            }
+        }
+    }
+}

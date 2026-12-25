@@ -1,0 +1,139 @@
+import { Btn, IconBtn } from "../../components/button.slint";
+import { Field } from "../../components/field.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Tick } from "../settings/parts.slint";
+import { Card, RoleDot, Small, Words } from "parts.slint";
+import { PermRow, RoleRow, Team } from "state.slint";
+import { S } from "strings.slint";
+
+component Check inherits Rectangle {
+    in property <PermRow> perm;
+    in property <bool> enabled: true;
+    callback clicked;
+    accessible-role: checkbox;
+    accessible-label: root.perm.label;
+    accessible-checked: root.perm.on;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    height: max(28px, label.preferred-height);
+    Tick { x: 0; y: (root.height - 16px) / 2; plain: true; checked: root.perm.on; opacity: root.enabled ? 1 : 0.6; }
+    label := Text { x: 22.75px; y: (root.height - self.preferred-height) / 2; width: parent.width - 22.75px; text: root.perm.label; color: root.enabled ? Theme.text-2 : Theme.text-3; font-size: 12.9px; font-weight: 500; wrap: word-wrap; line-height-factor: 1.198; }
+    TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component Column inherits VerticalLayout {
+    in property <string> title;
+    in property <[PermRow]> perms;
+    in property <[PermRow]> all;
+    callback perm(string);
+    callback folder(string);
+    alignment: start;
+    spacing: 2.25px;
+    T { text: root.title; color: Theme.text-2; font-size: 11.7px; font-weight: 600; lh: 16.97px; }
+    for p in root.perms: Check { perm: p; enabled: Team.can-roles; clicked => { root.perm(p.id); } }
+    if root.all.length > 0: Rectangle { height: 23.14px; T { x: 0; y: 7.5px; width: parent.width; text: S.roles_allFolders.to-uppercase(); color: Theme.text-3; font-size: 10.8px; font-weight: 600; letter-spacing: 0.432px; lh: 15.64px; } }
+    if root.all.length > 0: VerticalLayout { for p in root.all: Check { perm: p; clicked => { root.folder(p.id); } } }
+}
+
+component NameInput inherits Rectangle {
+    in property <string> name;
+    callback typed(string);
+    callback renamed;
+    height: 30px;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.lilac : area.has-hover ? Theme.line : transparent;
+    background: input.has-focus ? Theme.field : transparent;
+    area := TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }
+    Rectangle {
+        x: 6px;
+        width: parent.width - 12px;
+        clip: true;
+        input := TextInput {
+            width: 100%;
+            height: 100%;
+            text: root.name;
+            single-line: true;
+            color: Theme.text;
+            font-size: 13.5px;
+            font-weight: 600;
+            vertical-alignment: center;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: white;
+            accessible-role: text-input;
+            accessible-label: S.roles_namePh;
+            accepted => { self.clear-focus(); }
+            edited => { root.typed(self.text); }
+            changed has-focus => { if (!self.has-focus) { root.renamed(); } }
+        }
+    }
+}
+
+component RoleCard inherits Card {
+    in property <RoleRow> role;
+    gap: 0px;
+    property <length> room: root.width - 35px;
+    property <int> columns: clamp(floor((root.room + 18.75px) / 218.75px), 1, 3);
+    property <length> column: (root.room - (root.columns - 1) * 18.75px) / root.columns;
+    Rectangle {
+        height: 46.97px;
+        RoleDot { x: 0; y: 8.48px; }
+        if Team.can-roles: NameInput { x: 35px; y: 0.5px; width: parent.width - 85px; name: root.role.name; typed(name) => { Team.typing(root.role.id, name); } renamed => { Team.rename(); } }
+        if !Team.can-roles: T { x: 40.5px; y: 4px; width: parent.width - 40.5px; text: root.role.name; font-size: 15px; font-weight: 700; lh: 21.75px; }
+        Small { x: 40.5px; y: 30px; width: parent.width - 85px; text: root.role.info; }
+        if Team.can-roles: IconBtn { x: parent.width - 34px; y: 6.48px; glyph: 16px; danger: true; icon: @image-url("../../assets/icons/trash.svg"); hint: S.roles_delete; clicked => { if (!Team.busy) { Team.delete-role(root.role.id); } } }
+    }
+    Rectangle { height: 13.5px; }
+    T { text: S.roles_teamPerms.to-uppercase(); color: Theme.text-3; font-size: 10.8px; font-weight: 600; letter-spacing: 0.54px; lh: 15.64px; }
+    Rectangle { height: 7.5px; }
+    Rectangle {
+        height: max(people.y + people.preferred-height, folders.y + folders.preferred-height, other.y + other.preferred-height);
+        people := Column { x: 0; y: 0; width: root.column; height: self.preferred-height; title: S.roles_groupPeople; perms: root.role.people; perm(p) => { Team.perm(root.role.id, p); } }
+        folders := Column {
+            x: root.columns > 1 ? root.column + 18.75px : 0px;
+            y: root.columns > 1 ? 0px : people.preferred-height + 9px;
+            width: root.column;
+            height: self.preferred-height;
+            title: S.roles_groupFolders;
+            perms: root.role.folders;
+            all: root.role.all;
+            perm(p) => { Team.perm(root.role.id, p); }
+            folder(p) => { Team.folder-perm(root.role.id, p); }
+        }
+        other := Column {
+            x: root.columns > 2 ? 2 * (root.column + 18.75px) : 0px;
+            y: root.columns > 2 ? 0px : root.columns > 1 ? max(people.preferred-height, folders.preferred-height) + 9px : folders.y + folders.preferred-height + 9px;
+            width: root.column;
+            height: self.preferred-height;
+            title: S.roles_groupOther;
+            perms: root.role.other;
+            perm(p) => { Team.perm(root.role.id, p); }
+        }
+    }
+}
+
+export component Roles inherits VerticalLayout {
+    spacing: 15px;
+    if !Team.can-roles: Text { text: S.roles_readonly; color: Theme.text-2; font-size: 12.75px; wrap: word-wrap; }
+    Card {
+        HorizontalLayout {
+            spacing: 10.5px;
+            VerticalLayout { alignment: center; RoleDot { owner: true; } }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                T { text: S.role_owner; font-size: 15px; font-weight: 700; lh: 21.75px; }
+                Small { text: S.roles_ownerHint; }
+            }
+        }
+    }
+    for r in Team.roles: RoleCard { role: r; }
+    if Team.can-roles: Card {
+        HorizontalLayout {
+            spacing: 7.5px;
+            height: 41.06px;
+            Field { height: 41.06px; horizontal-stretch: 1; ink: Theme.text; label: S.roles_namePh; placeholder: S.roles_namePh; text <=> Team.new-role; edited => { Team.edited("role"); } accepted => { Team.create-role(); } }
+            VerticalLayout { alignment: start; Btn { pad: 13px; primary: true; has-icon: true; glyph: 16px; icon: @image-url("../../assets/icons/plus.svg"); enabled: !Team.busy && Team.new-role != ""; text: S.roles_create; clicked => { Team.create-role(); } } }
+        }
+    }
+}

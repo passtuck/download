@@ -1,0 +1,15 @@
+import { Theme } from "../theme/theme.slint";
+
+export component Notice inherits Rectangle {
+    in property <string> text;
+    in property <bool> good;
+    min-height: lines.min-height;
+    border-radius: 12px;
+    background: root.good ? Theme.ok-soft : Theme.warn-soft;
+    lines := VerticalLayout {
+        padding: 9.75px;
+        padding-left: 12px;
+        padding-right: 12px;
+        Text { text: root.text; color: root.good ? Theme.ok : Theme.warn; font-size: 12.75px; font-weight: 400; wrap: word-wrap; line-height-factor: 1.198; }
+    }
+}

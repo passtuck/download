@@ -1,0 +1,151 @@
+import { Btn } from "../../components/button.slint";
+import { Dashed } from "../../components/dashed.slint";
+import { Field } from "../../components/field.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { Picker, PickList } from "../../components/picker.slint";
+import { T } from "../../components/text.slint";
+import { Choice } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Label, Note, Tick } from "parts.slint";
+import { Settings } from "state.slint";
+import { S } from "strings.slint";
+
+export enum Tone { plain, good, bad }
+
+component Pill inherits Rectangle {
+    in property <string> text;
+    in property <Tone> tone;
+    property <color> ink: root.tone == Tone.good ? Theme.ok : root.tone == Tone.bad ? Theme.warn : Theme.text-2;
+    width: label.preferred-width + 17px;
+    height: 19.14px;
+    border-radius: self.height / 2;
+    border-width: 1px;
+    border-color: root.tone == Tone.plain ? Theme.line-strong : root.ink;
+    label := T { text: root.text; color: root.ink; font-size: 10.8px; lh: 15.66px; overflow: clip; }
+}
+
+export component Box inherits Rectangle {
+    in property <string> title;
+    in property <string> mark;
+    in property <Tone> tone;
+    in property <string> note;
+    in property <string> action;
+    in property <bool> primary;
+    in property <bool> danger;
+    in property <string> extra;
+    callback clicked;
+    callback extra-clicked;
+    min-height: body.min-height;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: Theme.line;
+    body := VerticalLayout {
+        padding: 1px;
+        HorizontalLayout {
+            padding: 13.5px;
+            padding-left: 15px;
+            padding-right: 15px;
+            spacing: 18.75px;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                spacing: 3px;
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 7.5px;
+                    Label { text: root.title; overflow: clip; }
+                    if root.mark != "": Pill { text: root.mark; tone: root.tone; }
+                }
+                Note { text: root.note; }
+            }
+            if root.extra != "": VerticalLayout { padding-right: -11.25px; alignment: center; Btn { pad: 13px; text: root.extra; enabled: !Settings.busy; clicked => { root.extra-clicked(); } } }
+            if root.action != "": VerticalLayout { alignment: center; Btn { pad: 13px; text: root.action; primary: root.primary; tint: root.danger ? Theme.danger : Theme.text; enabled: !Settings.busy; clicked => { root.clicked(); } } }
+        }
+        @children
+    }
+}
+
+export component Body inherits Rectangle {
+    in property <bool> framed: true;
+    in property <bool> line: root.framed;
+    min-height: inside.min-height;
+    if root.line: Rectangle { y: 0; height: 1px; background: Theme.line; }
+    inside := VerticalLayout {
+        padding: root.framed ? 15px : 0px;
+        padding-top: root.framed ? 16px : 0px;
+        spacing: 13.5px;
+        @children
+    }
+}
+
+export component Confirm inherits Body {
+    in property <string> action;
+    in property <bool> with-code;
+    in property <bool> danger;
+    init => { password.focus(); }
+    VerticalLayout {
+        spacing: 6px;
+        Label { text: S.auth_masterPassword; }
+        password := Field { height: 40px; password: true; eye: false; ink: Theme.text; label: S.auth_masterPassword; text <=> Settings.current; accepted => { Settings.submit(); } }
+    }
+    if root.with-code: VerticalLayout {
+        padding-top: 3px;
+        spacing: 6px;
+        Label { text: S.set_tfaCode; }
+        Field { height: 40px; ink: Theme.text; label: S.set_tfaCode; text <=> Settings.code; accepted => { Settings.submit(); } }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 7.5px;
+        Btn { pad: 13px; text: S.common_cancel; enabled: !Settings.busy; clicked => { Settings.cancel(); } }
+        Btn { pad: 13px; primary: !root.danger; solid-danger: root.danger; text: Settings.busy ? S.common_loading : root.action; enabled: !Settings.busy && Settings.current != "" && (!root.with-code || Settings.code != ""); clicked => { Settings.submit(); } }
+    }
+}
+
+export component Check inherits Rectangle {
+    in property <string> text;
+    in-out property <bool> checked;
+    accessible-role: checkbox;
+    accessible-label: root.text;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.checked = !root.checked; }
+    height: 19.14px;
+    Tick { x: 0; y: 2px; checked: root.checked; }
+    T { x: 24.25px; width: root.width - 24.25px; text: root.text; font-size: 13.2px; font-weight: 400; lh: 19.14px; }
+    TouchArea { mouse-cursor: pointer; clicked => { root.checked = !root.checked; } }
+}
+
+export component Sheet inherits VerticalLayout {
+    in property <bool> single;
+    in property <string> saved-text;
+    spacing: 12px;
+    Rectangle {
+        height: root.single ? 53.47px : 29px + ceil(Settings.secrets.length / 2) * 26.66px - 6px;
+        border-radius: 14px;
+        background: Theme.raise;
+        Dashed { ink: Theme.line-strong; }
+        if root.single: T { width: parent.width - 32px; text: Settings.secrets[0]; font-family: "JetBrains Mono"; font-size: 15.3px; font-weight: 600; letter-spacing: 0.612px; lh: 24.48px; horizontal-alignment: center; }
+        if !root.single: Rectangle {
+            for code[n] in Settings.secrets: T { x: 16px + mod(n, 2) * (self.width + 15px); y: 14.5px + floor(n / 2) * 26.66px; width: (parent.width - 47px) / 2; text: code; font-family: "JetBrains Mono"; font-size: 14.25px; font-weight: 400; letter-spacing: 0.57px; lh: 20.66px; horizontal-alignment: center; }
+        }
+    }
+    HorizontalLayout {
+        spacing: 7.5px;
+        Btn { horizontal-stretch: 1; preferred-width: 0px; has-icon: true; glyph: 15px; icon: @image-url("../../assets/icons/copy.svg"); text: S.common_copy; clicked => { Settings.copy-secrets(); } }
+        Btn { horizontal-stretch: 1; preferred-width: 0px; has-icon: true; glyph: 15px; icon: @image-url("../../assets/icons/download.svg"); text: S.rk_download; clicked => { Settings.save-secrets(); } }
+    }
+    Check { text: root.saved-text; checked <=> Settings.saved; }
+    Btn { primary: true; text: S.common_done; enabled: Settings.saved; clicked => { Settings.done(); } }
+}
+
+export component Choose inherits Rectangle {
+    in property <[Choice]> options;
+    in property <int> current;
+    in property <bool> up;
+    callback picked(int);
+    property <bool> open;
+    height: 38px;
+    if root.open: TouchArea { x: -2000px; y: -2000px; width: 6000px; height: 6000px; clicked => { root.open = false; } }
+    Picker { width: 100%; text: root.options[root.current].name; open <=> root.open; }
+    if root.open: PickList { x: 0; y: root.up ? -self.height - 4px : 42px; width: root.width; options: root.options; current: root.current; picked(n) => { root.open = false; root.picked(n); } }
+}

@@ -1,0 +1,119 @@
+import { ScrollView } from "std-widgets.slint";
+import { Area } from "../../components/area.slint";
+import { Bar } from "../../components/bar.slint";
+import { Btn, IconBtn } from "../../components/button.slint";
+import { Callout } from "../../components/callout.slint";
+import { HeadBtn } from "../../components/head-button.slint";
+import { Row, Group } from "../../components/row.slint";
+import { T, Title } from "../../components/text.slint";
+import { Tile } from "../../components/tile.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Diff } from "diff.slint";
+import { Approvals, ChangeView } from "state.slint";
+import { S } from "strings.slint";
+
+component Value inherits VerticalLayout {
+    in property <string> text;
+    in property <bool> tight;
+    height: words.preferred-height + (root.tight ? 0px : 4px);
+    padding-top: root.tight ? 0px : 2px;
+    words := Text { text: root.text; color: Theme.text; font-size: 15px; wrap: word-wrap; line-height-factor: 1.198; }
+}
+
+component RejectForm inherits Rectangle {
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.raise;
+    height: 86.03px + area.min-height + 14.5px;
+    init => { area.focus(); }
+    T { x: 14.5px; y: 14.5px; width: root.width - 29px; text: S.chg_rejectComment; font-weight: 600; }
+    area := Area { x: 14.5px; y: 41.03px; width: root.width - 29px; height: self.min-height; least: 60.63px; rise: 11px; label: S.chg_rejectComment; placeholder: S.chg_rejectPh; text <=> Approvals.comment; edited => { Approvals.typed(); } }
+    HorizontalLayout {
+        x: 14.5px;
+        y: area.y + area.height + 7.5px;
+        height: 38px;
+        spacing: 7.5px;
+        alignment: start;
+        width: root.width - 29px;
+        Btn { pad: 13px; text: S.common_cancel; clicked => { Approvals.rejecting = false; } }
+        Btn { pad: 13px; solid-danger: true; enabled: !Approvals.busy; text: S.chg_rejectConfirm; clicked => { Approvals.reject(); } }
+    }
+}
+
+export component ApprovalCol inherits Rectangle {
+    in property <string> error;
+    in property <bool> back;
+    callback go-back;
+    property <ChangeView> view: Approvals.view;
+    property <bool> overflow;
+    property <length> inner: root.width - (root.overflow ? 10px : 0px);
+    property <bool> wide: root.width > 640px;
+    property <length> left: 18.75px;
+    property <length> right: root.width >= 900px ? 30px : 18.75px;
+    property <length> column: min(root.inner, 1040px) - root.left - root.right;
+    property <length> back-w: root.back ? 47.5px : 0px;
+    property <bool> card: root.view.brand != "" && root.view.brand != "folder" && root.view.brand != "upload";
+    property <length> side: root.card ? 34px : 48px;
+    property <length> rise: root.card ? 0px : 0.95px;
+    scroll := ScrollView {
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        content-width: self.visible-width;
+        content-height: page.preferred-height;
+        property <string> shown: root.view.id;
+        changed shown => { self.content-y = 0; }
+        changed content-height => { root.overflow = self.content-height > self.visible-height; }
+        changed visible-height => { root.overflow = self.content-height > self.visible-height; }
+        page := VerticalLayout {
+            alignment: start;
+            padding-top: 22.5px;
+            padding-bottom: 37.5px;
+            padding-left: root.left;
+            padding-right: root.width - root.left - root.column;
+            Rectangle {
+                height: (root.wide ? 48px : 99.25px) - (root.card ? 1.91px : 0px);
+                if root.back: IconBtn { x: 0; y: 7px; icon: @image-url("../../assets/icons/back.svg"); hint: S.common_back; clicked => { root.go-back(); } }
+                Tile { x: root.back-w; y: root.card ? 6.05px : 0px; width: root.side; height: root.side; border-radius: root.card ? 12px : 11px; font: 13.5px; mark: 10px; glyph: 16px; letter: root.view.letter; tile: root.view.tile; ink: root.view.ink; brand: root.view.brand; picture: root.view.picture; }
+                Title { x: root.back-w + root.side + 13.5px; y: root.rise; width: root.column - self.x - (root.wide ? actions.width + 13.5px : 0px); text: root.view.name; font-size: 19.5px; letter-spacing: -0.195px; lh: 28.27px; }
+                T { x: root.back-w + root.side + 13.5px; y: root.rise + 28.27px; width: root.column - self.x - (root.wide ? actions.width + 13.5px : 0px); text: root.view.kind; color: Theme.text-3; font-size: 12.3px; font-weight: 400; lh: 17.83px; }
+                actions := HorizontalLayout {
+                    x: root.wide ? root.column - self.width : 0px;
+                    y: root.wide ? 5px : parent.height - 40px;
+                    width: root.wide ? self.preferred-width : root.column;
+                    height: root.wide ? 38px : 40px;
+                    spacing: 6px;
+                    if root.view.can-open: HeadBtn { wide: root.wide; icon: @image-url("../../assets/icons/folderOpen.svg"); label: S.coll_openFolder; clicked => { Approvals.open(); } }
+                    if root.view.can-cancel: HeadBtn { wide: root.wide; pill: true; worded: true; enabled: !Approvals.busy; label: S.chg_cancel; clicked => { Approvals.cancel(); } }
+                    if root.view.can-decide: HeadBtn { wide: root.wide; pill: true; danger: true; enabled: !Approvals.busy; icon: @image-url("../../assets/icons/close.svg"); label: S.chg_reject; clicked => { Approvals.rejecting = !Approvals.rejecting; } }
+                    if root.view.can-decide: HeadBtn { wide: root.wide; pill: true; primary: true; enabled: !Approvals.busy && !Approvals.rejecting; icon: @image-url("../../assets/icons/check.svg"); label: S.chg_approve; clicked => { Approvals.approve(); } }
+                }
+            }
+            Rectangle { height: 22.5px; }
+            VerticalLayout {
+                spacing: 11.25px;
+                if root.error != "": Text { text: root.error; color: Theme.danger; font-size: 12.75px; wrap: word-wrap; }
+                if root.view.decided != "": Callout {
+                    icon: root.view.tone == "approved" ? @image-url("../../assets/icons/check.svg") : @image-url("../../assets/icons/close.svg");
+                    text: root.view.decided;
+                    ink: root.view.tone == "approved" ? Theme.ok : root.view.tone == "rejected" ? Theme.danger : Theme.text-2;
+                    back: root.view.tone == "approved" ? Theme.ok-soft : root.view.tone == "rejected" ? Theme.danger-soft : Theme.raise-2;
+                }
+                if root.view.stale: Callout { icon: @image-url("../../assets/icons/alert.svg"); text: S.chg_stale; }
+                if Approvals.rejecting && root.view.can-decide: RejectForm { }
+                Group {
+                    Row { first: true; icon: @image-url("../../assets/icons/user.svg"); label: S.chg_author; Value { text: root.view.author; } }
+                    Row { icon: @image-url("../../assets/icons/clock.svg"); label: S.chg_when; Value { text: root.view.at; } }
+                    Row { last: !root.view.moving; icon: @image-url("../../assets/icons/folder.svg"); label: root.view.moving ? S.chg_from : S.chg_folder; Value { text: root.view.folder; } }
+                    if root.view.moving: Row { last: true; icon: @image-url("../../assets/icons/folderMove.svg"); label: S.chg_to; Value { text: root.view.to; } }
+                }
+                if root.view.imported != "": Group {
+                    Row { first: true; last: true; icon: @image-url("../../assets/icons/list.svg"); label: root.view.imported; Value { tight: true; text: root.view.names; } }
+                }
+                if root.view.drops-folder: Callout { icon: @image-url("../../assets/icons/trash.svg"); text: S.chg_folderDeleteText; ink: Theme.danger; back: Theme.danger-soft; }
+                if root.view.heading != "": Diff { width: root.column; narrow: root.width <= 560px; }
+            }
+        }
+    }
+    if root.overflow: Bar { x: root.width - 11px; height: root.height; content: scroll.content-height; pos: scroll.content-y; moved(p) => { scroll.content-y = p; } }
+}

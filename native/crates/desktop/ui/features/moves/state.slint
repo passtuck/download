@@ -1,0 +1,34 @@
+import { ItemRow, Span } from "../../models.slint";
+
+export global Pick {
+    in property <int> count;
+    in property <string> title;
+    in property <string> hint;
+    in property <bool> can-move;
+    in property <[ItemRow]> stack;
+    callback click(string, bool, bool) -> bool;
+    callback all;
+    callback clear;
+    callback move;
+}
+
+export global Drag {
+    in-out property <bool> on;
+    in-out property <string> kind;
+    in-out property <string> id;
+    in-out property <string> label;
+    in-out property <int> many;
+    in-out property <length> x;
+    in-out property <length> y;
+    in-out property <length> grab-x;
+    in-out property <length> grab-y;
+    in-out property <length> width;
+    in property <string> target;
+    in property <length> span-y;
+    in property <length> span-height;
+    in property <[Span]> groups;
+    callback start(string, string, string);
+    callback over(bool, length);
+    callback drop;
+    callback cancel;
+}

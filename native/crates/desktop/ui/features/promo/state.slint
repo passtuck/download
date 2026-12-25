@@ -1,0 +1,13 @@
+export global Promo {
+    in property <string> code;
+    in property <string> badge;
+    in property <string> percent;
+    in property <string> scope;
+    in property <string> note;
+    in property <string> error;
+    in property <bool> copied;
+    in-out property <bool> shown;
+    callback copy;
+    callback use;
+    callback decline;
+}

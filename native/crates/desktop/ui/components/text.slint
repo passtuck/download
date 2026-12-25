@@ -1,0 +1,24 @@
+import { Theme } from "../theme/theme.slint";
+
+export component T inherits Text {
+    in property <length> lh: 19.03px;
+    property <float> size: root.font-size / 1px;
+    property <float> up: root.font-family == "Nunito" ? 1.011 : root.font-family == "JetBrains Mono" ? 1.02 : root.font-family == "Consolas" ? 0.9 : 0.96875;
+    property <float> down: root.font-family == "Nunito" ? 0.353 : root.font-family == "JetBrains Mono" ? 0.3 : root.font-family == "Consolas" ? 0.27 : 0.24121;
+    property <float> base: floor((root.lh / 1px - round(root.up * root.size) - round(root.down * root.size)) / 2) + round(root.up * root.size);
+    height: root.lh;
+    line-height-factor: 1 + 2 * (root.base - root.up * root.size) / ((root.up + root.down) * root.size);
+    vertical-alignment: top;
+    overflow: elide;
+    color: Theme.text;
+    font-size: 13.125px;
+    font-weight: 500;
+}
+
+export component Title inherits T {
+    lh: 25px;
+    font-family: "Nunito";
+    font-size: 17.25px;
+    font-weight: 800;
+    letter-spacing: -0.1725px;
+}

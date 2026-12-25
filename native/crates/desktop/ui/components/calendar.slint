@@ -1,0 +1,58 @@
+import { DayCell } from "../models.slint";
+import { Theme } from "../theme/theme.slint";
+import { IconBtn, Link } from "button.slint";
+import { Glyph } from "glyph.slint";
+import { Panel } from "panel.slint";
+import { T } from "text.slint";
+import { S } from "strings.slint";
+
+export component DateField inherits Rectangle {
+    in property <string> text;
+    in property <string> label;
+    in property <bool> open;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-value: root.text;
+    accessible-action-default => { root.clicked(); }
+    width: 150px;
+    height: 34px;
+    if root.open: Rectangle { x: -3px; y: -3px; width: root.width + 6px; height: root.height + 6px; border-radius: 17px; background: Theme.accent-soft; }
+    Rectangle { border-radius: 14px; border-width: 1px; border-color: root.open ? Theme.lilac : area.has-hover ? Theme.line-strong : Theme.line; background: Theme.field; }
+    T { x: 10px; width: parent.width - 40px; text: root.text == "" ? S.cal_empty : root.text; color: root.text == "" ? Theme.text-3 : Theme.text; font-size: 13.5px; font-weight: 400; lh: 19.575px; }
+    Glyph { x: parent.width - 26px; size: 14px; source: @image-url("../assets/icons/calendar.svg"); }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component Calendar inherits Panel {
+    in property <string> title;
+    in property <[string]> names;
+    in property <[DayCell]> days;
+    callback turn(int);
+    callback pick(int);
+    callback clear;
+    width: 254px;
+    height: 306px;
+    TouchArea { }
+    T { x: 14px; y: 15px; width: 150px; text: root.title; font-weight: 600; }
+    IconBtn { x: 178px; y: 11px; size: 28px; glyph: 15px; icon: @image-url("../assets/icons/back.svg"); hint: S.cal_back; clicked => { root.turn(-1); } }
+    IconBtn { x: 212px; y: 11px; size: 28px; glyph: 15px; icon: @image-url("../assets/icons/arrowRight.svg"); hint: S.cal_next; clicked => { root.turn(1); } }
+    for name[n] in root.names: T { x: 8px + n * 34px; y: 46px; width: 34px; text: name; color: Theme.text-3; font-size: 11.25px; lh: 16.31px; horizontal-alignment: center; }
+    for d[n] in root.days: Rectangle {
+        x: 9px + mod(n, 7) * 34px;
+        y: 67px + floor(n / 7) * 33px;
+        width: 32px;
+        height: 31px;
+        border-radius: 10px;
+        border-width: d.today && !d.on ? 1px : 0px;
+        border-color: Theme.line-strong;
+        background: d.on ? Theme.accent : d.enabled && day.has-hover ? Theme.raise-2 : transparent;
+        accessible-role: button;
+        accessible-label: d.text;
+        accessible-enabled: d.enabled;
+        accessible-action-default => { if (d.enabled) { root.pick(n); } }
+        T { width: 100%; text: d.text; color: d.on ? white : !d.enabled || d.outside ? Theme.text-3 : Theme.text; opacity: d.enabled ? 1 : 0.45; font-weight: 400; horizontal-alignment: center; overflow: clip; }
+        day := TouchArea { enabled: d.enabled; mouse-cursor: pointer; clicked => { root.pick(n); } }
+    }
+    Link { x: 14px; y: 273px; text: S.cal_clear; clicked => { root.clear(); } }
+}

@@ -1,0 +1,49 @@
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+
+export component Input inherits Rectangle {
+    in property <string> placeholder;
+    in property <string> label;
+    in property <bool> mono;
+    in property <bool> password;
+    in property <bool> multiline;
+    in property <bool> number;
+    in property <bool> to-end;
+    in property <length> need: 26px;
+    out property <length> natural: input.preferred-height + 4px;
+    in-out property <string> text <=> input.text;
+    out property <bool> has-focus: input.has-focus;
+    callback edited;
+    callback accepted;
+    callback erase;
+    callback left;
+    callback arrow(int) -> bool;
+    arrow(n) => { false }
+    forward-focus: input;
+    horizontal-stretch: 1;
+    min-height: root.need;
+    preferred-height: root.need;
+    clip: true;
+    if input.text == "" && input.preedit-text == "": T { width: 100%; y: (root.multiline ? 26px : root.height) / 2 - 9.8px; text: root.placeholder; color: Theme.text-3; font-size: 13.5px; font-weight: 400; lh: 19.575px; }
+    input := TextInput {
+        y: root.multiline ? 3.5px : 0px;
+        width: 100%;
+        height: root.multiline ? root.height - 3.5px : root.height;
+        single-line: !root.multiline;
+        wrap: root.multiline ? word-wrap : no-wrap;
+        color: Theme.text;
+        font-family: root.mono ? "JetBrains Mono" : "Inter";
+        font-size: root.mono ? 13.8px : 13.5px;
+        font-weight: 400;
+        vertical-alignment: root.multiline ? top : center;
+        input-type: root.password ? InputType.password : root.number ? InputType.number : InputType.text;
+        selection-background-color: Theme.accent;
+        selection-foreground-color: white;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        edited => { root.edited(); if (root.to-end) { self.set-selection-offsets(1000, 1000); } }
+        accepted => { root.accepted(); }
+        key-pressed(e) => { if (e.text == Key.Backspace && self.text == "") { root.erase(); } if (e.text == Key.UpArrow && root.arrow(-1)) { return accept; } if (e.text == Key.DownArrow && root.arrow(1)) { return accept; } reject }
+        changed has-focus => { if (!self.has-focus) { root.left(); } }
+    }
+}

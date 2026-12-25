@@ -1,0 +1,33 @@
+import { Choice, DayCell } from "../../models.slint";
+
+export enum LogKind { head, entry, end }
+export struct LogRow { kind: LogKind, first: bool, icon: image, bright: bool, who: string, text: string, approved: string, info: string }
+
+export global Log {
+    in-out property <string> menu;
+    in property <[LogRow]> rows;
+    in property <bool> loaded;
+    in property <bool> more;
+    in property <bool> busy;
+    in property <string> error;
+    in property <string> plan-note;
+    in property <[Choice]> people;
+    in property <[Choice]> actions;
+    in property <[Choice]> periods;
+    in property <int> person;
+    in property <int> action;
+    in property <int> period;
+    in property <bool> custom;
+    in property <string> from;
+    in property <string> to;
+    in property <string> month;
+    in property <[string]> weekdays;
+    in property <[DayCell]> days;
+    callback pick(string, int);
+    callback reset;
+    callback show-more;
+    callback calendar(string);
+    callback turn(int);
+    callback pick-day(int);
+    callback clear-day;
+}

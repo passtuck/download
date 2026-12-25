@@ -1,0 +1,77 @@
+import { Choice } from "../../models.slint";
+
+export struct PermRow { id: string, label: string, on: bool }
+export struct RoleRow { id: string, name: string, info: string, people: [PermRow], folders: [PermRow], other: [PermRow], all: [PermRow] }
+export struct MemberRow { id: string, email: string, letter: string, picture: string, info: string, role: string, current: int, you: bool, pending: bool, assign: bool, remove: bool }
+export struct PersonRow { id: string, name: string, info: string }
+export struct LeaverRow { id: string, name: string, info: string, done: bool, rotated: bool, can: bool }
+
+export global Team {
+    in property <string> tab: "members";
+    in property <bool> loaded;
+    in property <bool> busy;
+    in property <string> error;
+    in property <string> team-name;
+    in property <string> count-text;
+    in property <int> active;
+    in property <bool> can-settings;
+    in property <bool> owner;
+    in property <bool> can-add;
+    in property <bool> can-roles;
+    in property <bool> can-folders;
+
+    in-out property <string> name;
+    in-out property <string> description;
+    in-out property <string> website;
+    in-out property <string> contact;
+    in property <string> message;
+    in property <string> problem;
+    in property <string> owner-email;
+    in property <string> created;
+    in property <string> total;
+    in property <bool> require2fa;
+    in property <bool> approval;
+
+    in property <string> members-limit;
+    in property <bool> members-full;
+    in property <string> totp-limit;
+    in property <bool> totp-full;
+    in property <[MemberRow]> members;
+    in property <[PersonRow]> invites;
+    in property <[PersonRow]> former;
+    in property <[Choice]> role-options;
+    in property <[Choice]> assign-options;
+    in-out property <string> add-email;
+    in-out property <int> add-role;
+
+    in property <[RoleRow]> roles;
+    in-out property <string> new-role;
+
+    in property <bool> leaving;
+    in property <string> leaver-title;
+    in property <string> leaver-text;
+    in property <int> leaver-left;
+    in property <bool> leaver-all;
+    in property <string> leaver-error;
+    in property <[LeaverRow]> leaver-rows;
+
+    callback open-tab(string);
+    callback edited(string);
+    callback commit(string);
+    callback switch(string);
+    callback choose-logo;
+    callback remove-logo;
+    callback add;
+    callback set-role(string, int);
+    callback remove(string);
+    callback revoke-invite(string);
+    callback report(string);
+    callback perm(string, string);
+    callback folder-perm(string, string);
+    callback typing(string, string);
+    callback rename;
+    callback delete-role(string);
+    callback create-role;
+    callback mark(string);
+    callback close-leaver;
+}

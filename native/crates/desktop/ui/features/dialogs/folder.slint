@@ -1,0 +1,45 @@
+import { IconBtn, Btn } from "../../components/button.slint";
+import { Field } from "../../components/field.slint";
+import { Panel } from "../../components/panel.slint";
+import { Picker, PickList } from "../../components/picker.slint";
+import { T, Title } from "../../components/text.slint";
+import { Form, Choice } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { S } from "strings.slint";
+
+export component FolderDialog inherits Rectangle {
+    in property <Form> form;
+    in property <[Choice]> groups;
+    in-out property <int> group;
+    in-out property <string> name;
+    callback close;
+    callback submit;
+    property <bool> open;
+    property <bool> ready: root.name != "" && !root.form.busy;
+    background: #0808078c;
+    TouchArea { clicked => { root.close(); } }
+    form-panel := Panel {
+        width: min(440px, parent.width - 30px);
+        height: form-body.preferred-height;
+        border-radius: 20px;
+        border-color: Theme.line;
+        TouchArea { clicked => { root.open = false; } }
+        form-body := VerticalLayout {
+            padding: 21.25px;
+            Rectangle { height: 34px; Title { x: 0; y: 4.5px; width: parent.width - 40px; text: root.form.title; } IconBtn { x: parent.width - 34px; icon: @image-url("../../assets/icons/close.svg"); hint: S.common_close; clicked => { root.close(); } } }
+            Rectangle { height: 15.75px; }
+            if root.form.note != "": VerticalLayout { padding-bottom: 11.25px; Text { text: root.form.note; color: Theme.text-2; font-size: 12.75px; wrap: word-wrap; line-height-factor: 1.198; } }
+            name-field := Field { height: 41.06px; label: root.form.title; placeholder: root.form.placeholder; text <=> root.name; ink: Theme.text; accepted => { if (root.ready) { root.submit(); } } }
+            if root.form.choose: VerticalLayout {
+                padding-top: 11.25px;
+                T { text: S.ws_group; color: Theme.text-2; font-size: 12px; lh: 17.4px; }
+                Rectangle { height: 5.24px; }
+                Picker { text: root.groups[root.group].name; open <=> root.open; }
+            }
+            Rectangle { height: 11.25px; }
+            Btn { text: root.form.busy ? S.common_saving : root.form.action != "" ? root.form.action : S.common_save; primary: true; enabled: root.ready; clicked => { root.submit(); } }
+        }
+        init => { name-field.focus(); }
+    }
+    if root.open: PickList { x: form-panel.x + 21.25px; y: form-panel.y + 187.95px; width: form-panel.width - 42.5px; options: root.groups; current: root.group; picked(n) => { root.group = n; root.open = false; } }
+}

@@ -1,0 +1,40 @@
+import { Theme } from "../theme/theme.slint";
+import { Btn } from "button.slint";
+import { Glyph } from "glyph.slint";
+
+export global Indent { pure callback of(float) -> string; }
+
+export component SmallBtn inherits Btn { height: 28px; pad: 10.75px; font: 12px; glyph: 14px; }
+
+export component Callout inherits Rectangle {
+    in property <image> icon;
+    in property <string> title;
+    in property <string> text;
+    in property <string> action;
+    in property <bool> enabled: true;
+    in property <bool> ticked: true;
+    in property <color> ink: Theme.warn;
+    in property <color> back: Theme.warn-soft;
+    callback clicked;
+    border-radius: 12px;
+    background: root.back;
+    HorizontalLayout {
+        padding: 12px;
+        padding-top: 9.75px;
+        padding-bottom: 9.75px;
+        spacing: 9px;
+        VerticalLayout { alignment: root.ticked ? start : center; padding-top: root.ticked ? 1px : 0px; Glyph { source: root.icon; colorize: root.ink; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: root.ticked ? start : center;
+            if root.title != "": Rectangle {
+                height: body.preferred-height;
+                space := Text { visible: false; text: Indent.of(50); font-size: 12.75px; }
+                name := Text { x: 0; y: 0; text: root.title + "."; color: root.ink; font-size: 12.75px; font-weight: 700; line-height-factor: 1.198; }
+                body := Text { x: 0; y: 0; width: 100%; text: Indent.of(name.preferred-width * 51 / space.preferred-width) + root.text; color: root.ink; font-size: 12.75px; wrap: word-wrap; line-height-factor: 1.198; }
+            }
+            if root.title == "": Text { text: root.text; color: root.ink; font-size: 12.75px; wrap: word-wrap; line-height-factor: 1.198; }
+        }
+        if root.action != "": VerticalLayout { alignment: start; SmallBtn { has-icon: root.ticked; icon: @image-url("../assets/icons/check.svg"); tint: root.ticked ? root.ink : Theme.text; enabled: root.enabled; text: root.action; clicked => { root.clicked(); } } }
+    }
+}

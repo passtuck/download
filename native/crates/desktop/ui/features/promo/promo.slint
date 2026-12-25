@@ -1,0 +1,89 @@
+import { Btn, IconBtn } from "../../components/button.slint";
+import { Dashed } from "../../components/dashed.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { Panel } from "../../components/panel.slint";
+import { T, Title } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Promo } from "state.slint";
+import { S } from "strings.slint";
+
+export component PromoBadge inherits Rectangle {
+    height: 34.39px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: area.has-hover ? Theme.lilac : #7c62ff59;
+    background: Theme.accent-soft;
+    accessible-role: button;
+    accessible-label: text.text;
+    accessible-action-default => { Promo.shown = true; }
+    Image { x: 13.5px; y: 10px; width: 12px; height: 13px; source: @image-url("../../assets/promo/gift.svg"); }
+    text := T { x: 35.48px; y: 8.5px; width: code.x - self.x - 7.5px; text: Promo.badge; font-size: 12px; font-weight: 600; lh: 17.39px; }
+    code := T { x: root.width - 11.5px - self.width; y: 9px; text: Promo.code; color: Theme.accent-text; font-family: "JetBrains Mono"; font-size: 11.25px; lh: 16.31px; overflow: clip; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { Promo.shown = true; } }
+}
+
+component Code inherits Rectangle {
+    property <color> ink: area.has-hover ? white : #ffffff8c;
+    width: label.preferred-width + 50.75px;
+    height: 40px;
+    border-radius: 12px;
+    background: area.has-hover ? #11101c80 : #11101c59;
+    accessible-role: button;
+    accessible-label: S.promo_copy;
+    accessible-action-default => { Promo.copy(); }
+    Dashed { width: 100%; height: 100%; ink: root.ink; }
+    label := T { x: 14.5px; y: 9.13px; text: Promo.code; color: white; font-family: "JetBrains Mono"; font-size: 15px; letter-spacing: 0.9px; lh: 21.75px; overflow: clip; }
+    Glyph { x: root.width - 29.5px; y: 12.5px; size: 15px; source: Promo.copied ? @image-url("../../assets/icons/check.svg") : @image-url("../../assets/icons/copy.svg"); colorize: white; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { Promo.copy(); } }
+}
+
+component Notch inherits Rectangle {
+    y: 65.11px;
+    width: 11px;
+    height: 22px;
+    background: Theme.panel;
+}
+
+export component PromoDialog inherits Rectangle {
+    background: #0808078c;
+    TouchArea { clicked => { Promo.shown = false; } }
+    panel := Panel {
+        width: min(440px, root.width - 30px);
+        height: body.preferred-height;
+        border-radius: 20px;
+        border-color: Theme.line;
+        TouchArea { }
+        hold := FocusScope { width: 0; height: 0; }
+        body := VerticalLayout {
+            padding: 21.25px;
+            Rectangle { height: 34px; Title { x: 0; y: 4.5px; width: parent.width - 40px; text: S.promo_title; } IconBtn { x: parent.width - 34px; icon: @image-url("../../assets/icons/close.svg"); hint: S.common_close; clicked => { Promo.shown = false; } } }
+            Rectangle { height: 15.75px; }
+            Rectangle {
+                height: 152.23px;
+                Image { width: 100%; height: 100%; image-fit: fill; source: @image-url("../../assets/promo/ticket.svg"); }
+                Notch { x: 0; border-top-right-radius: 11px; border-bottom-right-radius: 11px; }
+                Notch { x: parent.width - 11px; border-top-left-radius: 11px; border-bottom-left-radius: 11px; }
+                T { y: 14px; width: 100%; horizontal-alignment: center; text: Promo.percent; color: white; font-family: "Nunito"; font-size: 39px; font-weight: 900; lh: 53px; }
+                T { y: 65.25px; width: 100%; horizontal-alignment: center; text: Promo.scope; color: white; opacity: 0.85; font-size: 12.75px; font-weight: 400; lh: 18.48px; }
+                Code { x: (parent.width - self.width) / 2; y: 94.24px; }
+            }
+            Rectangle { height: 12px; }
+            Text { text: Promo.note; color: Theme.text-2; font-size: 11.7px; wrap: word-wrap; line-height-factor: 1.198; }
+            if Promo.error != "": VerticalLayout { padding-top: 12px; Text { text: Promo.error; color: Theme.danger; font-size: 12.75px; wrap: word-wrap; } }
+            Rectangle { height: 12px; }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 7.5px;
+                Btn { pad: 13px; text: Promo.copied ? S.promo_copied : S.promo_copy; clicked => { Promo.copy(); } }
+                Btn { pad: 13px; primary: true; text: S.promo_use; has-tail: true; tail: @image-url("../../assets/icons/external.svg"); clicked => { Promo.use(); } }
+            }
+            Rectangle { height: 12px; }
+            Rectangle {
+                height: 17.39px;
+                no := T { x: (parent.width - self.width) / 2; text: S.promo_decline; color: over.has-hover ? Theme.danger : Theme.text-3; font-size: 12px; lh: 17.39px; overflow: clip; }
+                over := TouchArea { x: no.x; width: no.width; mouse-cursor: pointer; accessible-role: button; accessible-label: S.promo_decline; accessible-action-default => { Promo.decline(); } clicked => { Promo.decline(); } }
+            }
+        }
+        init => { hold.focus(); }
+    }
+}

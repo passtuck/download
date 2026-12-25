@@ -1,0 +1,179 @@
+import { ScrollView } from "std-widgets.slint";
+import { Bar } from "../../components/bar.slint";
+import { IconBtn, Link } from "../../components/button.slint";
+import { Callout } from "../../components/callout.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { HeadBtn } from "../../components/head-button.slint";
+import { Row, Group, RowIcon } from "../../components/row.slint";
+import { T, Title } from "../../components/text.slint";
+import { Tile } from "../../components/tile.slint";
+import { FieldRow, Detail, CardView, Notice } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { CardPanel } from "card.slint";
+import { S } from "strings.slint";
+
+export component DetailCol inherits Rectangle {
+    in property <Detail> detail;
+    in property <[FieldRow]> fields;
+    in property <[string]> tags;
+    in property <CardView> card;
+    in property <[Notice]> notices;
+    in property <string> error;
+    in property <bool> back;
+    in property <bool> demo;
+    callback go-back;
+    callback copy(string);
+    callback toggle(string);
+    callback notes;
+    callback site;
+    callback favorite;
+    callback remove;
+    callback edit;
+    callback move;
+    callback open-folder;
+    callback checked;
+    callback withdraw;
+    callback tag(string);
+    property <bool> overflow;
+    property <length> inner: root.width - (root.overflow ? 10px : 0px);
+    property <bool> wide: root.width > 640px;
+    property <length> left: 18.75px;
+    property <length> right: root.width >= 900px ? 30px : 18.75px;
+    property <length> column: min(root.inner, 1040px) - root.left - root.right;
+    property <length> back-w: root.back ? 47.5px : 0px;
+
+    scroll := ScrollView {
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        content-width: self.visible-width;
+        content-height: page.preferred-height;
+        property <string> shown: root.detail.id;
+        changed shown => { self.content-y = 0; }
+        changed content-height => { root.overflow = self.content-height > self.visible-height; }
+        changed visible-height => { root.overflow = self.content-height > self.visible-height; }
+        page := VerticalLayout {
+            alignment: start;
+            padding-top: 22.5px;
+            padding-bottom: 37.5px;
+            padding-left: root.left;
+            padding-right: root.width - root.left - root.column;
+            Rectangle {
+                height: root.wide ? 48px : 99.25px;
+                if root.back: IconBtn { x: 0; y: 7px; icon: @image-url("../../assets/icons/back.svg"); hint: S.common_back; clicked => { root.go-back(); } }
+                Tile { x: root.back-w; y: 0; width: 48px; height: 48px; border-radius: 11px; font: 18px; mark: 14px; letter: root.detail.letter; tile: root.detail.tile; ink: root.detail.ink; brand: root.detail.brand; picture: root.detail.picture; }
+                Title { x: root.back-w + 61.5px; y: 0.95px; width: root.column - self.x - (root.wide ? actions.width + 13.5px : 0px); text: root.detail.name; font-size: 19.5px; letter-spacing: -0.195px; lh: 28.27px; }
+                T { x: root.back-w + 61.5px; y: 29.22px; width: root.column - self.x - (root.wide ? actions.width + 13.5px : 0px); text: root.detail.kind; color: Theme.text-3; font-size: 12.3px; font-weight: 400; lh: 17.83px; }
+                actions := HorizontalLayout {
+                    x: root.wide ? root.column - self.width : 0px;
+                    y: root.wide ? 5px : 59.25px;
+                    width: root.wide ? self.preferred-width : root.column;
+                    height: root.wide ? 38px : 40px;
+                    spacing: 6px;
+                    HeadBtn { wide: root.wide; icon: root.detail.favorite ? @image-url("../../assets/icons/starFilled.svg") : @image-url("../../assets/icons/star.svg"); label: root.detail.favorite ? S.fav_remove : S.fav_add; tint: root.detail.favorite ? Theme.warn : Theme.text-3; clicked => { root.favorite(); } }
+                    if root.detail.in-collection: HeadBtn { wide: root.wide; icon: @image-url("../../assets/icons/folderOpen.svg"); label: S.coll_openFolder; clicked => { root.open-folder(); } }
+                    if root.detail.can-move && !root.detail.in-collection: HeadBtn { wide: root.wide; icon: @image-url("../../assets/icons/folderMove.svg"); label: S.item_move; clicked => { root.move(); } }
+                    if root.detail.can-delete && !root.detail.in-collection: HeadBtn { wide: root.wide; icon: @image-url("../../assets/icons/trash.svg"); label: S.common_delete; danger: true; clicked => { root.remove(); } }
+                    if root.detail.site != "": HeadBtn { wide: root.wide; pill: true; icon: @image-url("../../assets/icons/external.svg"); label: S.item_openSite; clicked => { root.site(); } }
+                    if root.detail.can-edit: HeadBtn { full: root.demo; wide: root.wide; pill: true; primary: true; icon: @image-url("../../assets/icons/edit.svg"); label: S.common_edit; clicked => { root.edit(); } }
+                }
+            }
+            Rectangle { height: 22.5px; }
+            VerticalLayout {
+                spacing: 11.25px;
+                if root.detail.pending != "": Callout { icon: @image-url("../../assets/icons/clock.svg"); text: root.detail.pending; ink: Theme.accent-text; back: Theme.accent-soft; ticked: false; action: root.detail.can-withdraw ? S.chg_cancel : ""; clicked => { root.withdraw(); } }
+                if root.notices.length > 0: VerticalLayout {
+                    spacing: 7.5px;
+                    for n in root.notices: Callout { icon: n.icon; title: n.title; text: n.text; ink: n.danger ? Theme.danger : Theme.warn; back: n.danger ? Theme.danger-soft : Theme.warn-soft; }
+                }
+                if root.detail.rotate: Callout { icon: @image-url("../../assets/icons/alert.svg"); text: S.item_rotateWarning; action: root.detail.can-edit ? S.item_rotateOk : ""; clicked => { root.checked(); } }
+                if root.card.shown: CardPanel { width: root.column; card: root.card; copy(k) => { root.copy(k); } toggle => { root.toggle("cardNumber"); } }
+                if root.fields.length > 0: Group {
+                    for f[n] in root.fields: row := Row {
+                        first: n == 0;
+                        last: n == root.fields.length - 1;
+                        icon: f.icon;
+                        label: f.label;
+                        clickable: true;
+                        clicked => { root.copy(f.key); }
+                        if f.totp: Rectangle {
+                            height: 26px;
+                            code := T { x: 0; y: 0.24px; text: f.value; color: Theme.accent-text; font-family: "JetBrains Mono"; font-size: 17.25px; font-weight: 500; letter-spacing: 1.035px; lh: 25px; overflow: clip; }
+                            Rectangle { x: code.width + 9.75px; y: 0.74px; width: 24px; height: 24px; border-radius: 12px; border-width: 1px; border-color: f.left <= 5 ? Theme.danger : Theme.line-strong; T { width: 100%; text: f.left; horizontal-alignment: center; color: f.left <= 5 ? Theme.danger : Theme.text-3; font-size: 10.2px; font-weight: 400; lh: 24px; overflow: clip; } }
+                        }
+                        if !f.totp: HorizontalLayout {
+                            min-height: root.demo && f.key == "url" ? 26px : 30px;
+                            spacing: 2.25px;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                HorizontalLayout {
+                                    Rectangle {
+                                        horizontal-stretch: 1;
+                                        height: value.height;
+                                        value := Text {
+                                            x: 0;
+                                            width: f.link ? min(parent.width, self.preferred-width) : parent.width;
+                                            height: max(f.mono ? 20px : 21.75px, self.preferred-height);
+                                            text: f.value;
+                                            color: Theme.text;
+                                            font-family: f.mono ? "JetBrains Mono" : "Inter";
+                                            font-size: f.mono ? 13.8px : 15px;
+                                            font-weight: 400;
+                                            letter-spacing: f.secret && !f.shown ? 0.69px : 0px;
+                                            line-height-factor: f.mono ? 1.1 : 1.2;
+                                            wrap: word-wrap;
+                                            vertical-alignment: center;
+                                        }
+                                        if f.link: Rectangle { x: 0; y: value.height - 2px; width: value.width; height: 1px; background: link-area.has-hover ? Theme.accent-text : Theme.line-strong; }
+                                        if f.link: TouchArea { x: 0; width: value.width; mouse-cursor: pointer; clicked => { root.site(); } }
+                                        link-area := TouchArea { width: 0px; }
+                                    }
+                                }
+                            }
+                            if f.strength != "": Rectangle { width: 30px; Glyph { size: 16px; source: f.strength == "weak" ? @image-url("../../assets/icons/alert.svg") : @image-url("../../assets/icons/shield.svg"); colorize: f.strength == "weak" ? Theme.danger : f.strength == "fair" ? Theme.warn : Theme.ok; } }
+                            if f.secret: VerticalLayout { alignment: center; RowIcon { icon: f.shown ? @image-url("../../assets/icons/eyeOff.svg") : @image-url("../../assets/icons/eye.svg"); hint: f.shown ? S.common_hide : S.common_show; clicked => { root.toggle(f.key); } } }
+                            if !root.demo || f.key != "url": VerticalLayout { alignment: center; RowIcon { icon: @image-url("../../assets/icons/copy.svg"); hint: S.common_copy; clicked => { root.copy(f.key); } } }
+                        }
+                    }
+                }
+                if root.detail.has-notes: Group {
+                    Row {
+                        first: true;
+                        last: true;
+                        icon: @image-url("../../assets/icons/note.svg");
+                        label: S.item_notes;
+                        if !root.detail.notes-shown: Rectangle { height: 26px; Link { x: 0; text: S.item_showNotes; font: 13.125px; lh: 19.03px; clicked => { root.notes(); } } }
+                        if root.detail.notes-shown: Text { min-height: 26px; text: root.detail.notes; color: Theme.text; font-size: 15px; wrap: word-wrap; line-height-factor: 1.2; }
+                    }
+                }
+                if root.error != "": Text { text: root.error; color: Theme.danger; font-size: 12.75px; wrap: word-wrap; }
+                if root.tags.length > 0: Group {
+                    Row {
+                        first: true;
+                        last: true;
+                        icon: @image-url("../../assets/icons/tag.svg");
+                        label: S.tags_title;
+                        HorizontalLayout {
+                            height: 26px;
+                            alignment: start;
+                            spacing: 5.25px;
+                            padding-bottom: 2px;
+                            for t in root.tags: Rectangle {
+                                width: tag-text.preferred-width + 16.5px;
+                                border-radius: 12px;
+                                background: Theme.accent-soft;
+                                tag-text := T { x: 8.25px; y: 3.3px; text: "#" + t; color: Theme.accent-text; font-size: 12px; lh: 17.4px; overflow: clip; }
+                                TouchArea { mouse-cursor: pointer; clicked => { root.tag(t); } }
+                            }
+                        }
+                    }
+                }
+                if !root.demo: Group {
+                    Row { first: true; icon: @image-url("../../assets/icons/edit.svg"); label: S.item_updated; T { text: root.detail.updated; color: Theme.text-2; font-size: 13.8px; font-weight: 400; lh: 26px; } }
+                    Row { last: true; icon: @image-url("../../assets/icons/clock.svg"); label: S.item_created; T { text: root.detail.created; color: Theme.text-2; font-size: 13.8px; font-weight: 400; lh: 26px; } }
+                }
+            }
+        }
+    }
+    if root.overflow: Bar { x: root.width - 10px; height: root.height; content: scroll.content-height; pos: scroll.content-y; moved(p) => { scroll.content-y = p; } }
+}

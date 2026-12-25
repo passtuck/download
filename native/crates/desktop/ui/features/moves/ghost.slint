@@ -1,0 +1,32 @@
+import { Glyph } from "../../components/glyph.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Drag } from "state.slint";
+
+export component Ghost inherits Rectangle {
+    if Drag.on && Drag.many > 1: Rectangle {
+        x: Drag.x - root.absolute-position.x - 18px;
+        y: Drag.y - root.absolute-position.y - 18px;
+        width: many.preferred-width + 27px;
+        height: 33.5px;
+        border-radius: self.height / 2;
+        background: Theme.accent;
+        many := T { x: 13.5px; text: Drag.label; color: white; font-size: 12.75px; font-weight: 600; lh: 18.48px; overflow: clip; }
+    }
+    if Drag.on && Drag.many <= 1: Rectangle {
+        x: Drag.x - root.absolute-position.x - Drag.grab-x;
+        y: Drag.y - root.absolute-position.y - Drag.grab-y;
+        width: min(Drag.width, name.x + name.preferred-width + 14px);
+        height: 32px;
+        border-radius: 12px;
+        background: Theme.raise-2;
+        opacity: 0.8;
+        if Drag.kind == "folder": Glyph { x: 22.25px; size: 15px; source: @image-url("../../assets/icons/folder.svg"); }
+        name := T { x: Drag.kind == "folder" ? 44.75px : 14px; width: parent.width - self.x - 8px; text: Drag.label; color: Theme.text; }
+    }
+    lost := TouchArea {
+        enabled: Drag.on;
+        visible: Drag.on;
+        pointer-event(e) => { Drag.cancel(); }
+    }
+}

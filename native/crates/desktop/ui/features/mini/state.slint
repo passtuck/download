@@ -1,0 +1,26 @@
+import { Choice, TypeRow } from "../../models.slint";
+
+export global Mini {
+    in-out property <string> menu;
+    in-out property <string> query;
+    in property <[Choice]> folders;
+    in property <int> folder;
+    in property <[Choice]> kinds;
+    in property <int> kind;
+    in property <[Choice]> sorts;
+    in property <int> sort;
+    in property <[Choice]> places;
+    in property <int> place;
+    in property <[TypeRow]> types;
+    in property <bool> can-create;
+    in property <bool> placing;
+    in property <int> focus;
+    callback expand;
+    callback settings;
+    callback searched;
+    callback pick-folder(int);
+    callback pick-kind(int);
+    callback pick-sort(int);
+    callback pick-place(int);
+    callback create(string);
+}

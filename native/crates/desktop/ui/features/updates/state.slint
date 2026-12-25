@@ -1,0 +1,15 @@
+export global Updates {
+    in property <string> status;
+    in property <string> text;
+    in property <int> percent;
+    in property <bool> supported;
+    in property <bool> auto;
+    in-out property <string> prompt;
+    in property <string> prompt-title;
+    in property <string> prompt-text;
+    in property <string> prompt-detail;
+    callback check;
+    callback install;
+    callback download;
+    callback switch-auto;
+}

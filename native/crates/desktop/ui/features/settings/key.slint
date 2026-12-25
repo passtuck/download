@@ -1,0 +1,211 @@
+import { ScrollView } from "std-widgets.slint";
+import { Btn, IconBtn } from "../../components/button.slint";
+import { Notice } from "../../components/notice.slint";
+import { Field } from "../../components/field.slint";
+import { Panel } from "../../components/panel.slint";
+import { T, Title } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Body, Check } from "boxes.slint";
+import { Note } from "parts.slint";
+import { Settings } from "state.slint";
+import { S } from "strings.slint";
+
+component KeyCard inherits VerticalLayout {
+    property <length> letter: 9.792px;
+    property <length> group: 5 * root.letter;
+    property <length> room: card.width - 32px;
+    property <int> count: Settings.secrets.length;
+    property <int> first: max(1, min(root.count, 1 + floor((root.room - 2 * root.letter) / root.group)));
+    property <int> other: max(1, floor(root.room / root.group));
+    property <int> lines: 1 + ceil((root.count - root.first) / root.other);
+    spacing: 11.25px;
+    card := Rectangle {
+        height: 29px + root.lines * 24.47px;
+        border-radius: 14px;
+        border-width: 1px;
+        border-color: Theme.line-strong;
+        background: Theme.raise;
+        accessible-role: text;
+        accessible-label: S.sk_title;
+        for text[n] in Settings.secrets: T {
+            property <int> line: n < root.first ? 0 : 1 + floor((n - root.first) / root.other);
+            property <int> place: self.line == 0 ? n : mod(n - root.first, root.other);
+            property <int> filled: self.line == 0 ? root.first : min(root.other, root.count - root.first - (self.line - 1) * root.other);
+            property <length> wide: self.line == 0 ? (self.filled - 1) * root.group + 2 * root.letter : self.filled * root.group;
+            x: (card.width - self.wide) / 2 + (self.line == 0 && n > 0 ? (n - 1) * root.group + 2 * root.letter : self.place * root.group);
+            y: 14.5px + self.line * 24.47px;
+            text: text;
+            font-family: "JetBrains Mono";
+            font-size: 15.3px;
+            font-weight: 600;
+            letter-spacing: 0.612px;
+            lh: 24.48px;
+            overflow: clip;
+        }
+    }
+    HorizontalLayout {
+        spacing: 7.5px;
+        Btn { horizontal-stretch: 1; preferred-width: 0px; has-icon: true; glyph: 15px; icon: @image-url("../../assets/icons/download.svg"); text: S.sk_download; clicked => { Settings.save-secrets(); } }
+        Btn { horizontal-stretch: 1; preferred-width: 0px; has-icon: true; glyph: 15px; icon: @image-url("../../assets/icons/note.svg"); text: S.sk_print; clicked => { Settings.print-secrets(); } }
+        Btn { horizontal-stretch: 1; preferred-width: 0px; has-icon: true; glyph: 15px; icon: @image-url("../../assets/icons/copy.svg"); text: S.common_copy; clicked => { Settings.copy-secrets(); } }
+    }
+}
+
+export component KeyShown inherits Body {
+    property <float> modules: Settings.qr.width;
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: 196px;
+            height: 196px;
+            border-radius: 14px;
+            background: white;
+            accessible-role: image;
+            accessible-label: S.sk_qrAlt;
+            Image { width: 196px * root.modules * 5 / (root.modules * 5 + 40); height: self.width; source: Settings.qr; image-rendering: pixelated; }
+        }
+    }
+    VerticalLayout { padding-top: -4.5px; Note { text: S.sk_qrHint; horizontal-alignment: center; } }
+    KeyCard { }
+    HorizontalLayout { alignment: start; Btn { pad: 13px; text: S.common_done; clicked => { Settings.cancel(); } } }
+}
+
+component Say inherits Text {
+    color: Theme.text-2;
+    font-size: 12.75px;
+    font-weight: 400;
+    wrap: word-wrap;
+    line-height-factor: 1.198;
+}
+
+component Which inherits Rectangle {
+    in property <string> title;
+    in property <string> text;
+    min-height: lines.min-height;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.raise;
+    lines := VerticalLayout {
+        padding: 11.5px;
+        padding-left: 13.75px;
+        padding-right: 13.75px;
+        spacing: 2.25px;
+        T { text: root.title; font-size: 15px; font-weight: 600; lh: 21.75px; }
+        Say { text: root.text; font-size: 12.9px; }
+    }
+}
+
+export component Warning inherits Notice { }
+
+component Actions inherits HorizontalLayout {
+    in property <string> back;
+    in property <string> next;
+    in property <bool> ready;
+    callback backed;
+    alignment: end;
+    spacing: 7.5px;
+    Btn { pad: 13px; text: root.back; enabled: !Settings.busy; clicked => { root.backed(); } }
+    Btn { pad: 13px; primary: true; text: Settings.busy ? S.common_loading : root.next; enabled: root.ready && !Settings.busy; clicked => { Settings.key-next(); } }
+}
+
+component Failed inherits Say {
+    text: Settings.error;
+    color: Theme.danger;
+}
+
+component First inherits VerticalLayout {
+    spacing: 11.25px;
+    Say { text: S.sk_step1; }
+    VerticalLayout {
+        spacing: 9px;
+        Which { title: S.sk_title; text: S.sk_twoSecret; }
+        Which { title: S.rk_title; text: S.sk_twoRecovery; }
+    }
+    Warning { text: S.sk_warning; }
+    if Settings.old-desktop: Warning { text: S.sk_oldDesktop; }
+    VerticalLayout {
+        spacing: 5.25px;
+        T { text: S.auth_masterPassword; color: Theme.text-2; font-size: 12px; lh: 17.4px; }
+        password := Field { height: 41px; password: true; eye: false; label: S.auth_masterPassword; text <=> Settings.current; accepted => { Settings.key-next(); } }
+    }
+    if Settings.error != "": Failed { }
+    Actions { back: S.common_cancel; next: S.common_continue; ready: Settings.current != ""; backed => { Settings.cancel(); } }
+    init => { password.focus(); }
+}
+
+component Second inherits VerticalLayout {
+    spacing: 11.25px;
+    Say { text: S.sk_step2; }
+    KeyCard { }
+    Check { text: S.sk_savedCheck; checked <=> Settings.saved; }
+    Actions { back: S.common_cancel; next: S.common_continue; ready: Settings.saved; backed => { Settings.cancel(); } }
+}
+
+component Third inherits VerticalLayout {
+    spacing: 11.25px;
+    Say { text: S.sk_step3; }
+    Rectangle {
+        height: 54px;
+        border-radius: 14px;
+        background: Theme.field;
+        border-width: 1px;
+        border-color: Theme.lilac;
+        Rectangle { x: -3px; y: -3px; width: parent.width + 6px; height: 60px; border-radius: 17px; border-width: 3px; border-color: Theme.accent-soft; }
+        if Settings.code == "": T { width: 100%; text: "••••"; color: Theme.text-3; font-family: "JetBrains Mono"; font-size: 22.5px; font-weight: 400; letter-spacing: 11.25px; lh: 54px; horizontal-alignment: center; overflow: clip; }
+        tail := TextInput {
+            width: 100%;
+            height: 100%;
+            text <=> Settings.code;
+            single-line: true;
+            color: Theme.text;
+            font-family: "JetBrains Mono";
+            font-size: 22.5px;
+            letter-spacing: 11.25px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-label: S.sk_tail;
+            edited => { self.text = self.text.to-uppercase(); }
+            accepted => { Settings.key-next(); }
+        }
+    }
+    if Settings.error != "": Failed { }
+    Actions { back: S.common_back; next: S.sk_enable; ready: Settings.code.character-count == 4; backed => { Settings.key-back(); } }
+    init => { tail.focus(); }
+}
+
+export component KeyDialog inherits Rectangle {
+    background: #0808078c;
+    TouchArea { clicked => { if (!Settings.busy) { Settings.cancel(); } } }
+    Panel {
+        width: min(440px, parent.width - 30px);
+        height: min(lines.preferred-height, parent.height - 30px);
+        border-radius: 20px;
+        border-color: Theme.line;
+        TouchArea { }
+        ScrollView {
+            x: 0;
+            y: 0;
+            width: 100%;
+            height: 100%;
+            content-width: parent.width;
+            content-height: lines.preferred-height;
+            vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            lines := VerticalLayout {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: self.preferred-height;
+                padding: 21.25px;
+                Rectangle { height: 34px; Title { x: 0; y: 4.5px; width: parent.width - 40px; text: S.sk_enableTitle; } IconBtn { x: parent.width - 34px; icon: @image-url("../../assets/icons/close.svg"); hint: S.common_close; clicked => { if (!Settings.busy) { Settings.cancel(); } } } }
+                Rectangle { height: 15.75px; }
+                T { text: Settings.step-text; color: Theme.text-2; font-size: 12px; font-weight: 400; lh: 17.39px; }
+                Rectangle { height: 13.5px; }
+                if Settings.step == 1: First { }
+                if Settings.step == 2: Second { }
+                if Settings.step == 3: Third { }
+            }
+        }
+    }
+}

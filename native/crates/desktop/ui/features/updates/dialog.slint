@@ -1,0 +1,59 @@
+import { Btn, IconBtn } from "../../components/button.slint";
+import { Panel } from "../../components/panel.slint";
+import { Title } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Updates } from "state.slint";
+import { S } from "strings.slint";
+
+export component UpdateDialog inherits Rectangle {
+    callback closed;
+    property <bool> asks: Updates.prompt == "ready" || Updates.prompt == "available";
+    property <bool> bad: Updates.prompt == "error";
+    function close() { root.closed(); Updates.prompt = ""; }
+    function agree() {
+        if (Updates.prompt == "ready") { Updates.install(); }
+        if (Updates.prompt == "available") { Updates.download(); }
+        root.close();
+    }
+    background: #0808078c;
+    TouchArea { clicked => { root.close(); } }
+    Panel {
+        width: min(440px, parent.width - 30px);
+        height: body.preferred-height;
+        border-radius: 20px;
+        border-color: Theme.line;
+        TouchArea { }
+        body := VerticalLayout {
+            padding: 21.25px;
+            Rectangle { height: 34px; Title { x: 0; y: 4.5px; width: parent.width - 40px; text: Updates.prompt-title; } IconBtn { x: parent.width - 34px; icon: @image-url("../../assets/icons/close.svg"); hint: S.common_close; clicked => { root.close(); } } }
+            Rectangle { height: 15.75px; }
+            HorizontalLayout {
+                spacing: 13.125px;
+                VerticalLayout {
+                    alignment: start;
+                    Rectangle {
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 12px;
+                        background: root.bad ? Theme.danger-soft : Theme.accent-soft;
+                        Image { width: 18px; height: 18px; source: root.bad ? @image-url("../../assets/icons/alert.svg") : root.asks ? @image-url("../../assets/icons/download.svg") : @image-url("../../assets/icons/check.svg"); colorize: root.bad ? Theme.danger : Theme.accent-text; }
+                    }
+                }
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 7.5px;
+                    Text { text: Updates.prompt-text; color: Theme.text-2; font-size: 15px; wrap: word-wrap; line-height-factor: 1.24; }
+                    if Updates.prompt-detail != "": Text { text: Updates.prompt-detail; color: Theme.text-2; font-size: 12px; font-weight: 400; wrap: word-wrap; line-height-factor: 1.198; }
+                }
+            }
+            Rectangle { height: 32.25px; }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 7.5px;
+                if root.asks: Btn { text: S.desk_later; clicked => { root.close(); } }
+                main := Btn { primary: true; text: Updates.prompt == "ready" ? S.desk_restart : Updates.prompt == "available" ? S.desk_download : "OK"; clicked => { root.agree(); } }
+            }
+        }
+        init => { main.focus(); }
+    }
+}

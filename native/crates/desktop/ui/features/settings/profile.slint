@@ -1,0 +1,192 @@
+import { Btn, Link } from "../../components/button.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { MenuAction, Panel } from "../../components/panel.slint";
+import { T } from "../../components/text.slint";
+import { Picture } from "../../components/tile.slint";
+import { Picker, PickList } from "../../components/picker.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Heading, Label, Note, Status, Sub } from "parts.slint";
+import { Tour } from "../tour/state.slint";
+import { Settings } from "state.slint";
+import { S } from "strings.slint";
+
+component Telegram inherits Rectangle {
+    min-height: lines.min-height;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: Theme.line;
+    lines := VerticalLayout {
+        alignment: start;
+        padding: 1px;
+        HorizontalLayout {
+            padding: 13.5px;
+            padding-left: 15px;
+            padding-right: 15px;
+            spacing: 18.75px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 3px;
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 7.5px;
+                    height: 19.14px;
+                    Label { text: S.tg_title; overflow: clip; }
+                    Rectangle { width: mark.preferred-width + 17px; border-radius: 9.5px; border-width: 1px; border-color: Settings.tg-linked ? Theme.ok : Theme.line-strong; mark := T { text: Settings.tg-linked ? S.tg_linked : S.tg_notLinked; color: Settings.tg-linked ? Theme.ok : Theme.text-2; font-size: 10.8px; lh: 15.66px; overflow: clip; } }
+                }
+                Note { text: Settings.tg-text; }
+            }
+            VerticalLayout {
+                alignment: center;
+                Btn { pad: 13px; enabled: !Settings.busy; tint: Settings.tg-linked ? Theme.danger : Theme.text; text: Settings.tg-linked ? S.tg_unlink : S.tg_connect; clicked => { if (Settings.tg-linked) { Settings.unlink-telegram(); } else { Settings.connect-telegram(); } } }
+            }
+        }
+        if Settings.tg-code != "": VerticalLayout {
+            Rectangle { height: 1px; background: Theme.line; }
+            VerticalLayout {
+                padding: 15px;
+                spacing: 13.5px;
+                Note { text: Settings.tg-hint; }
+                HorizontalLayout {
+                    alignment: start;
+                    Rectangle { width: code.preferred-width + 15px; height: 29px; border-radius: 10px; background: Theme.raise; code := TextInput { x: 7.5px; width: self.preferred-width; read-only: true; single-line: true; text: Settings.tg-code; color: Theme.text; font-family: "JetBrains Mono"; font-size: 13.8px; vertical-alignment: center; selection-background-color: Theme.accent; selection-foreground-color: white; } }
+                }
+                HorizontalLayout { alignment: start; Rectangle { bot := Link { text: S.tg_openBot; font: 12px; lh: 17.39px; clicked => { Settings.open-telegram(); } } Rectangle { y: 15px; width: bot.width; height: 1px; background: Theme.accent-text; } } }
+            }
+        }
+        if Settings.place-of-status == "telegram" && (Settings.error != "" || Settings.message != ""): VerticalLayout { padding: 15px; padding-top: 0px; Status { } }
+    }
+}
+
+component Guide inherits VerticalLayout {
+    spacing: 15px;
+    Sub { text: S.tour_setTitle; }
+    Rectangle {
+        min-height: line.min-height;
+        border-radius: 14px;
+        border-width: 1px;
+        border-color: Theme.line;
+        line := HorizontalLayout {
+            padding: 14.5px;
+            padding-left: 16px;
+            padding-right: 16px;
+            spacing: 18.75px;
+            VerticalLayout { horizontal-stretch: 1; alignment: center; spacing: 3px; Label { text: S.tour_setName; } Note { text: S.tour_setHint; } }
+            VerticalLayout { alignment: center; Btn { pad: 13px; text: S.tour_setStart; clicked => { Tour.start(); } } }
+        }
+    }
+}
+
+export component Profile inherits Rectangle {
+    in property <string> account;
+    in property <string> letter;
+    in property <string> photo;
+    in property <string> locale;
+    callback set-locale(string);
+    property <bool> open;
+    property <bool> menu;
+    property <[string]> codes: ["uk", "ru", "en"];
+    property <[string]> names: ["Українська", "Русский", "English"];
+    property <int> chosen: root.locale == "uk" ? 0 : root.locale == "ru" ? 1 : 2;
+    property <bool> stacked: root.width <= 400px;
+    property <length> size: clamp(root.width * 0.28, 112px, 180px);
+    property <length> gap: clamp(root.width * 0.05, 22.5px, 45px);
+    property <length> column: root.stacked ? root.width : root.width - root.size - root.gap;
+    property <length> top: 54.69px + (root.stacked ? root.size + 26.53px + root.gap : 0px);
+    property <length> below: max(root.top + fields.preferred-height, root.stacked ? 0px : face.y + root.size) + 15px;
+    preferred-height: root.below + rest.preferred-height;
+    Heading { x: 0; y: 0; width: parent.width; text: S.set_nav_profile; }
+    fields := VerticalLayout {
+        x: 0;
+        y: root.top;
+        width: root.column;
+        height: self.preferred-height;
+        Label { text: S.set_email; }
+        Rectangle { height: 6px; }
+        Rectangle {
+            height: 40px;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: Theme.line;
+            background: Theme.raise;
+            TextInput { x: 14.5px; width: parent.width - 29px; height: 100%; read-only: true; single-line: true; text: root.account; color: Theme.text-2; font-size: 13.5px; font-weight: 400; vertical-alignment: center; selection-background-color: Theme.accent; selection-foreground-color: white; }
+        }
+        Rectangle { height: 6px; }
+        Note { text: S.set_emailHint; }
+        Rectangle { height: 16.5px; }
+        Label { text: S.set_language; }
+        Rectangle { height: 6px; }
+        picker := Picker { text: root.names[root.chosen]; open <=> root.open; }
+        Rectangle { height: 6px; }
+        Note { text: S.set_languageHint; }
+        if Settings.place-of-status == "photo" && !Settings.cropping && (Settings.error != "" || Settings.message != ""): VerticalLayout { padding-top: 16.5px; Status { } }
+    }
+    rest := VerticalLayout {
+        x: 0;
+        y: root.below;
+        width: root.width;
+        height: self.preferred-height;
+        spacing: 15px;
+        if Settings.tg-shown || (Settings.place-of-status == "telegram" && Settings.error != ""): Sub { text: S.tg_title; }
+        if Settings.tg-shown: Telegram { }
+        Guide { }
+        if !Settings.tg-shown && Settings.place-of-status == "telegram" && Settings.error != "": Status { }
+    }
+    Label { x: root.width - root.size; y: 54.69px; visible: !root.stacked; width: root.size; text: S.set_avatar; }
+    face := Rectangle {
+        x: root.stacked ? 0px : root.width - root.size;
+        y: root.stacked ? 54.69px : 81.22px;
+        width: root.size;
+        height: root.size;
+        border-radius: root.size / 2;
+        border-width: 1px;
+        border-color: Theme.line;
+        background: Theme.raise-2;
+        if !shot.shown: Text { text: root.letter; color: Theme.text-2; font-size: clamp(root.width * 0.07, 39px, 66px); font-weight: 600; }
+        shot := Picture { picture: root.photo; side: root.size - 2px; round: root.size / 2; }
+    }
+    edit := Rectangle {
+        x: face.x + 6px;
+        y: face.y + root.size - 44px;
+        width: words.preferred-width;
+        height: 28px;
+        border-radius: 14px;
+        border-width: 1px;
+        border-color: Theme.line;
+        background: edit-area.has-hover ? Theme.raise-2 : Theme.panel;
+        accessible-role: button;
+        accessible-label: S.common_edit;
+        accessible-action-default => { root.menu = !root.menu; }
+        words := HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            spacing: 5.25px;
+            VerticalLayout { alignment: center; Glyph { size: 14px; source: @image-url("../../assets/icons/edit.svg"); colorize: Theme.text; } }
+            T { text: S.common_edit; font-size: 12px; lh: 28px; overflow: clip; }
+        }
+        edit-area := TouchArea { mouse-cursor: pointer; clicked => { root.menu = !root.menu; } }
+    }
+    if root.menu: TouchArea { clicked => { root.menu = false; } }
+    if root.menu: Panel {
+        x: min(edit.x, root.width - self.width);
+        y: edit.y + 32px;
+        width: 180px;
+        height: root.photo != "" ? 74px : 42px;
+        border-radius: 14px;
+        TouchArea { }
+        VerticalLayout {
+            padding: 5px;
+            MenuAction { text: S.set_avatarUpload; clicked => { root.menu = false; Settings.choose-photo(); } }
+            if root.photo != "": MenuAction { text: S.set_avatarRemove; ink: Theme.danger; clicked => { root.menu = false; Settings.remove-photo(); } }
+        }
+    }
+    if root.open: TouchArea { clicked => { root.open = false; } }
+    if root.open: PickList {
+        x: 0;
+        y: root.top + picker.y + 42px;
+        width: root.column;
+        options: [{ name: root.names[0] }, { name: root.names[1] }, { name: root.names[2] }];
+        current: root.chosen;
+        picked(n) => { root.open = false; root.set-locale(root.codes[n]); }
+    }
+}

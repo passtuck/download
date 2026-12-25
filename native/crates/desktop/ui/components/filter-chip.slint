@@ -1,0 +1,21 @@
+import { Theme } from "../theme/theme.slint";
+import { T } from "text.slint";
+
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <int> amount;
+    in property <bool> on;
+    callback clicked;
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    width: label.preferred-width + count.preferred-width + 28.25px;
+    height: 28px;
+    border-radius: 14px;
+    border-width: root.on ? 0px : 1px;
+    border-color: area.has-hover ? Theme.line-strong : Theme.line;
+    background: root.on ? Theme.accent-soft : transparent;
+    label := T { x: 11.5px; y: 5.3px; text: root.text; color: root.on ? Theme.accent-text : Theme.text-2; font-size: 12px; lh: 17.4px; overflow: clip; }
+    count := T { x: 16.75px + label.preferred-width; y: 6.17px; text: root.amount; color: label.color; font-size: 10.8px; lh: 15.66px; opacity: 0.75; overflow: clip; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}

@@ -1,0 +1,108 @@
+import { Area } from "../../components/area.slint";
+import { Btn } from "../../components/button.slint";
+import { Frame } from "../../components/frame.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { PickList, SmallPicker } from "../../components/picker.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Chip } from "../editor/chip.slint";
+import { Line, Words } from "../team/parts.slint";
+import { Requests } from "state.slint";
+import { S } from "strings.slint";
+
+component Note inherits Text { color: Theme.text-2; font-size: 12.75px; wrap: word-wrap; line-height-factor: 1.198; }
+
+component Label inherits T { color: Theme.text-2; font-size: 12px; lh: 17.4px; }
+
+export component RequestsDialog inherits Rectangle {
+    property <length> open-x;
+    property <length> open-y;
+    property <length> open-w;
+    property <length> column: min(620px, root.width - 30px) - 42.5px;
+    frame := Frame {
+        title: S.req_title;
+        close => { Requests.close(); }
+        if !Requests.preview: VerticalLayout {
+            spacing: 11.25px;
+            Note { text: S.req_intro; }
+            Rectangle {
+                height: chips.preferred-height;
+                chips := FlexboxLayout {
+                    width: root.column;
+                    flex-wrap: wrap;
+                    spacing: 5.25px;
+                    alignment: start;
+                    for ty in Requests.types: Chip { text: ty.label; icon: ty.icon; has-icon: true; on: ty.on; clicked => { Requests.pick-type(ty.id); } }
+                }
+            }
+            VerticalLayout { spacing: 5.25px; Label { text: S.req_message; } Area { least: 60.63px; label: S.req_message; placeholder: S.req_messagePh; text <=> Requests.message; edited => { Requests.typed(); } } }
+            VerticalLayout {
+                spacing: 5.25px;
+                Label { text: S.req_validFor; }
+                SmallPicker {
+                    width: root.column;
+                    text: Requests.durations[Requests.duration].name;
+                    open: Requests.menu != "";
+                    clicked => {
+                        root.open-x = self.absolute-position.x - root.absolute-position.x;
+                        root.open-y = self.absolute-position.y - root.absolute-position.y;
+                        root.open-w = self.width;
+                        Requests.menu = Requests.menu == "" ? "time" : "";
+                    }
+                }
+            }
+            Btn { primary: true; has-icon: true; glyph: 16px; icon: @image-url("../../assets/icons/link.svg"); text: S.team_createLink; enabled: !Requests.busy; clicked => { Requests.create(); } }
+            if Requests.link != "": Rectangle {
+                border-radius: 12px;
+                border-width: 1px;
+                border-color: Theme.line;
+                background: Theme.field;
+                HorizontalLayout {
+                    padding: 6.25px;
+                    padding-left: 12.25px;
+                    spacing: 7.5px;
+                    VerticalLayout { alignment: center; horizontal-stretch: 1; Text { text: Requests.link; color: Theme.accent-text; font-family: "JetBrains Mono"; font-size: 11.7px; wrap: char-wrap; line-height-factor: 1.098; } }
+                    VerticalLayout { alignment: center; Btn { pad: 13px; has-icon: true; glyph: 16px; icon: @image-url("../../assets/icons/copy.svg"); text: S.common_copy; clicked => { Requests.copy(); } } }
+                }
+            }
+            if Requests.link != "": Text { text: S.req_linkOnce; color: Theme.text-2; font-size: 11.7px; wrap: word-wrap; line-height-factor: 1.198; }
+            if Requests.rows.length > 0: VerticalLayout { padding-top: 5.25px; Label { text: S.req_sent; font-weight: 600; } }
+            if Requests.rows.length > 0: VerticalLayout {
+                for r[n] in Requests.rows: Line {
+                    first: n == 0;
+                    Words { title: r.name; info: r.info; }
+                    if r.submitted: VerticalLayout { alignment: center; Btn { pad: 13px; primary: true; enabled: !Requests.busy; text: S.req_open; clicked => { Requests.view(r.id); } } }
+                    if r.waiting: VerticalLayout { alignment: center; Btn { pad: 13px; enabled: !Requests.busy; text: S.req_cancel; clicked => { Requests.cancel(r.id); } } }
+                }
+            }
+        }
+        if Requests.preview: VerticalLayout {
+            spacing: 11.25px;
+            Note { text: Requests.received; }
+            if Requests.comment != "": Rectangle { border-radius: 12px; background: Theme.raise-2; VerticalLayout { padding: 9.75px; padding-left: 12px; padding-right: 12px; Note { text: Requests.comment; } } }
+            VerticalLayout {
+                for e[n] in Requests.entries: Line {
+                    first: n == 0;
+                    VerticalLayout { alignment: center; Glyph { size: 18px; source: e.icon; colorize: Theme.text-3; } }
+                    Words { title: e.name; info: e.info; }
+                }
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 7.5px;
+                Btn { pad: 13px; text: S.common_back; enabled: !Requests.busy; clicked => { Requests.back(); } }
+                Btn { pad: 13px; primary: true; text: S.req_import; enabled: !Requests.busy; clicked => { Requests.import(); } }
+            }
+        }
+        if Requests.error != "": VerticalLayout { padding-top: 13.5px; Text { text: Requests.error; color: Theme.danger; font-size: 12.75px; wrap: word-wrap; } }
+    }
+    if Requests.menu != "": TouchArea { clicked => { Requests.menu = ""; } }
+    if Requests.menu != "": PickList {
+        x: root.open-x;
+        y: root.open-y + 42px + self.height > root.height - 8px ? root.open-y - 4px - self.height : root.open-y + 42px;
+        width: root.open-w;
+        options: Requests.durations;
+        current: Requests.duration;
+        picked(n) => { Requests.duration = n; Requests.menu = ""; }
+    }
+}

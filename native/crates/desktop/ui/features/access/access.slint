@@ -1,0 +1,167 @@
+import { Btn, IconBtn } from "../../components/button.slint";
+import { Frame } from "../../components/frame.slint";
+import { Glyph } from "../../components/glyph.slint";
+import { PickList, SmallPicker } from "../../components/picker.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Tick } from "../settings/parts.slint";
+import { Face, Small } from "../team/parts.slint";
+import { PermRow } from "../team/state.slint";
+import { GrantRow, Sharing } from "state.slint";
+import { S } from "strings.slint";
+
+component Heading inherits Rectangle {
+    in property <string> text;
+    height: 23.14px;
+    T { x: 0; y: 7.5px; width: parent.width; text: root.text.to-uppercase(); color: Theme.text-3; font-size: 10.8px; font-weight: 600; letter-spacing: 0.432px; lh: 15.64px; }
+}
+
+component Checks inherits HorizontalLayout {
+    in property <[PermRow]> perms;
+    in property <bool> enabled: true;
+    callback clicked(string);
+    spacing: 11.25px;
+    for p in root.perms: Rectangle {
+        width: label.preferred-width + 22.75px;
+        height: 28px;
+        accessible-role: checkbox;
+        accessible-label: p.label;
+        accessible-checked: p.on;
+        accessible-enabled: root.enabled;
+        accessible-action-default => { if (root.enabled) { root.clicked(p.id); } }
+        Tick { x: 0; y: 6px; plain: true; checked: p.on; opacity: root.enabled ? 1 : 0.6; }
+        label := T { x: 22.75px; text: p.label; color: root.enabled ? Theme.text-2 : Theme.text-3; font-size: 12px; lh: 17.4px; overflow: clip; }
+        TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(p.id); } }
+    }
+}
+
+component Side inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <bool> on;
+    in property <bool> enabled: true;
+    callback clicked;
+    property <length> start: (root.width - words.preferred-width - 21px) / 2;
+    accessible-role: radio-button;
+    accessible-label: root.text;
+    accessible-checked: root.on;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    height: 30px;
+    border-radius: 10px;
+    background: root.on ? Theme.raise-2 : transparent;
+    opacity: root.enabled ? 1 : 0.5;
+    Glyph { x: root.start; size: 15px; source: root.icon; colorize: root.on ? Theme.text : Theme.text-3; }
+    words := T { x: root.start + 21px; text: root.text; color: root.on ? Theme.text : area.has-hover ? Theme.text-2 : Theme.text-3; overflow: clip; }
+    area := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component Person inherits Rectangle {
+    in property <GrantRow> grant;
+    in property <bool> first;
+    in property <length> checks;
+    callback perm(string);
+    callback revoke;
+    property <bool> single: 220px + root.checks + 56.5px + 3px <= root.width;
+    property <length> line: root.grant.info == "" ? 34px : 38.72px;
+    property <length> top: root.first ? 9px : 10px;
+    property <length> side-w: root.grant.side == "" ? 0px : side.preferred-width + 9px;
+    height: root.top + root.line + (root.single ? 0px : 33px) + 9px;
+    opacity: root.grant.inherited ? 0.6 : 1;
+    if !root.first: Rectangle { y: 0; height: 1px; background: Theme.line; }
+    Rectangle {
+        x: 1.5px;
+        y: root.top;
+        width: root.width - 3px - 45.25px - (root.single ? root.checks + 11.25px : 0px);
+        height: root.line;
+        if root.grant.role: Rectangle { x: 0; width: 30px; height: 30px; border-radius: 9px; background: Theme.accent-soft; Glyph { size: 14px; source: @image-url("../../assets/icons/users.svg"); colorize: Theme.accent-text; } }
+        if !root.grant.role: Face { x: 0; side: 28px; letter: root.grant.letter; picture: root.grant.picture; }
+        T { x: root.grant.role ? 39px : 37px; y: root.grant.info == "" ? 6.1px : 0px; width: parent.width - self.x - root.side-w; text: root.grant.name; color: root.grant.inherited ? Theme.text-3 : Theme.text; font-size: 15px; font-weight: 400; lh: 21.75px; }
+        if root.grant.info != "": Small { x: root.grant.role ? 39px : 37px; y: 21.75px; width: parent.width - self.x - root.side-w; text: root.grant.info; }
+        side := Small { x: parent.width - self.preferred-width; text: root.grant.side; overflow: clip; }
+    }
+    Checks {
+        x: root.single ? root.width - 1.5px - 45.25px - root.checks : 1.5px;
+        y: root.single ? root.top + (root.line - 28px) / 2 : root.top + root.line + 5px;
+        width: root.checks;
+        height: 28px;
+        perms: root.grant.perms;
+        enabled: !root.grant.inherited;
+        clicked(p) => { root.perm(p); }
+    }
+    if !root.grant.inherited: IconBtn { x: root.width - 35.5px; y: root.top + (root.line - 34px) / 2; glyph: 15px; danger: true; icon: @image-url("../../assets/icons/close.svg"); hint: S.access_revoke; clicked => { root.revoke(); } }
+}
+
+export component AccessDialog inherits Rectangle {
+    property <length> open-x;
+    property <length> open-y;
+    property <length> open-w;
+    property <length> column: min(620px, root.width - 30px) - 42.5px;
+    property <length> time-w: min(210px, time.preferred-width + 46.5px);
+    property <length> menu-h: Sharing.menu == "who" ? min(300px, Sharing.options.length * 33px + Sharing.groups * 25px + 11px) : Sharing.durations.length * 33px + 11px;
+    time := T { visible: false; text: Sharing.durations[Sharing.duration].name; font-weight: 400; overflow: clip; }
+    sample := Checks { visible: false; perms: Sharing.sample; }
+
+    function show(id: string, x: length, y: length, w: length) {
+        root.open-x = x - root.absolute-position.x;
+        root.open-y = y - root.absolute-position.y;
+        root.open-w = w;
+        Sharing.menu = Sharing.menu == id ? "" : id;
+    }
+
+    frame := Frame {
+        title: Sharing.title;
+        close => { Sharing.close(); }
+        Heading { text: S.access_visibility; }
+        Rectangle { height: 6.75px; }
+        Rectangle {
+            height: 38px;
+            Rectangle {
+                x: 0;
+                width: min(360px, parent.width);
+                border-radius: 14px;
+                border-width: 1px;
+                border-color: Theme.line;
+                background: Theme.field;
+                Side { x: 4px; width: (parent.width - 8px) / 2; icon: @image-url("../../assets/icons/users.svg"); text: S.access_everyone; on: !Sharing.closed; enabled: !Sharing.parent-closed; clicked => { Sharing.restrict(false); } }
+                Side { x: parent.width / 2; width: (parent.width - 8px) / 2; icon: @image-url("../../assets/icons/lock.svg"); text: S.access_selected; on: Sharing.closed; clicked => { Sharing.restrict(true); } }
+            }
+        }
+        Rectangle { height: 6.75px; }
+        Text { text: Sharing.hint; color: Theme.text-2; font-size: 11.7px; wrap: word-wrap; line-height-factor: 1.198; }
+        Rectangle { height: 21px; }
+        if !Sharing.loaded && Sharing.error == "": T { text: S.common_loading; color: Theme.text-3; font-weight: 400; }
+        if Sharing.loaded: Heading { text: Sharing.closed ? S.access_whoSees : S.access_whoMore; }
+        if Sharing.loaded: Rectangle { height: 13.5px; }
+        if Sharing.loaded && Sharing.rows.length == 0: T { text: S.access_none; color: Theme.text-2; font-size: 12.75px; font-weight: 400; lh: 18.48px; }
+        if Sharing.loaded: VerticalLayout {
+            for g[n] in Sharing.rows: Person { first: n == 0; checks: sample.preferred-width; grant: g; perm(p) => { Sharing.perm(n, p); } revoke => { Sharing.revoke(n); } }
+        }
+        if Sharing.loaded && Sharing.options.length > 0: VerticalLayout {
+            padding-top: 13.5px;
+            HorizontalLayout {
+                spacing: 7.5px;
+                SmallPicker {
+                    width: root.column - (Sharing.person ? root.time-w + 7.5px : 0px) - add.preferred-width - 7.5px;
+                    muted: Sharing.choice < 0;
+                    text: Sharing.choice < 0 ? S.access_pickPh : Sharing.options[Sharing.choice].name;
+                    open: Sharing.menu == "who";
+                    clicked => { root.show("who", self.absolute-position.x, self.absolute-position.y, self.width); }
+                }
+                if Sharing.person: SmallPicker { width: root.time-w; text: Sharing.durations[Sharing.duration].name; open: Sharing.menu == "time"; clicked => { root.show("time", self.absolute-position.x, self.absolute-position.y, max(160px, self.width)); } }
+                add := Btn { pad: 13px; primary: true; has-icon: true; glyph: 16px; icon: @image-url("../../assets/icons/plus.svg"); text: S.access_add; enabled: !Sharing.busy && Sharing.choice >= 0; clicked => { Sharing.add(); } }
+            }
+        }
+        if Sharing.error != "": VerticalLayout { padding-top: 13.5px; Text { text: Sharing.error; color: Theme.danger; font-size: 12.75px; wrap: word-wrap; } }
+    }
+    if Sharing.menu != "": TouchArea { clicked => { Sharing.menu = ""; } }
+    if Sharing.menu != "": PickList {
+        x: min(root.open-x, root.width - self.width - 8px);
+        y: root.open-y + 42px + self.height > root.height - 8px ? root.open-y - 4px - self.height : root.open-y + 42px;
+        width: root.open-w;
+        height: root.menu-h;
+        options: Sharing.menu == "who" ? Sharing.options : Sharing.durations;
+        current: Sharing.menu == "who" ? Sharing.choice : Sharing.duration;
+        picked(n) => { if (Sharing.menu == "who") { Sharing.pick(n); } else { Sharing.duration = n; } Sharing.menu = ""; }
+    }
+}

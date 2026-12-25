@@ -1,0 +1,62 @@
+import { IconBtn, Btn } from "../../components/button.slint";
+import { T } from "../../components/text.slint";
+import { Gen } from "../../models.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Chip } from "chip.slint";
+import { S } from "strings.slint";
+
+export component Generator inherits Rectangle {
+    in property <Gen> gen;
+    callback changed-to(Gen);
+    callback use;
+    height: 40px + code.height + 28.5px + 12px + 20px + 12px + 38px + 10px;
+    background: Theme.raise-2;
+    Rectangle { y: 0; height: 1px; background: Theme.line; }
+    box := Rectangle {
+        x: 13.5px;
+        y: 14.5px;
+        width: root.width - 27px;
+        height: max(49.5px, code.height + 28.84px);
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Theme.line;
+        background: Theme.field;
+        code := Text { x: 12.25px; width: parent.width - 60px; text: root.gen.value; wrap: char-wrap; color: Theme.accent-text; font-family: "JetBrains Mono"; font-size: 14.25px; line-height-factor: 1.1; }
+        IconBtn { x: parent.width - 40.25px; glyph: 16px; icon: @image-url("../../assets/icons/refresh.svg"); hint: S.gen_regenerate; clicked => { root.changed-to(root.gen); } }
+    }
+    size := T { x: 13.5px; y: box.y + box.height + 13.3px; text: S.gen_length; color: Theme.text-2; font-size: 12px; lh: 17.4px; overflow: clip; }
+    T { x: 13.5px + size.width + 3.2px; y: size.y; text: root.gen.length; font-size: 12px; font-weight: 700; lh: 17.4px; overflow: clip; }
+    rail := Rectangle {
+        property <length> run: self.width - 16px;
+        property <length> at: self.run * (root.gen.length - 8) / 56;
+        x: size.x + size.width + 35.7px;
+        y: box.y + box.height + 14px;
+        width: root.width - self.x - 12px;
+        height: 16px;
+        accessible-role: slider;
+        accessible-label: S.gen_length;
+        accessible-value: root.gen.length;
+        Rectangle { y: 4px; height: 8px; border-radius: 4px; background: #efefef; border-width: 1px; border-color: #b2b2b2; }
+        Rectangle { x: 0; y: 4px; width: parent.at + 8px; height: 8px; border-radius: 4px; background: Theme.accent; }
+        Rectangle { x: parent.at; y: 0; width: 16px; height: 16px; border-radius: 8px; background: Theme.accent; }
+        slide := TouchArea {
+            function pick() {
+                if (round(clamp((self.mouse-x - 8px) / rail.run, 0, 1) * 56) + 8 != root.gen.length) {
+                    root.changed-to({ value: root.gen.value, length: round(clamp((self.mouse-x - 8px) / rail.run, 0, 1) * 56) + 8, lower: root.gen.lower, upper: root.gen.upper, digits: root.gen.digits, symbols: root.gen.symbols });
+                }
+            }
+            pointer-event(e) => { if (e.kind == PointerEventKind.down) { self.pick(); } }
+            moved => { self.pick(); }
+        }
+    }
+    sets := HorizontalLayout {
+        x: 13.5px;
+        y: box.y + box.height + 44px;
+        spacing: 5.25px;
+        Chip { text: "a–z"; on: root.gen.lower; clicked => { root.changed-to({ value: root.gen.value, length: root.gen.length, lower: !root.gen.lower, upper: root.gen.upper, digits: root.gen.digits, symbols: root.gen.symbols }); } }
+        Chip { text: "A–Z"; on: root.gen.upper; clicked => { root.changed-to({ value: root.gen.value, length: root.gen.length, lower: root.gen.lower, upper: !root.gen.upper, digits: root.gen.digits, symbols: root.gen.symbols }); } }
+        Chip { text: "0–9"; on: root.gen.digits; clicked => { root.changed-to({ value: root.gen.value, length: root.gen.length, lower: root.gen.lower, upper: root.gen.upper, digits: !root.gen.digits, symbols: root.gen.symbols }); } }
+        Chip { text: "!@#"; on: root.gen.symbols; clicked => { root.changed-to({ value: root.gen.value, length: root.gen.length, lower: root.gen.lower, upper: root.gen.upper, digits: root.gen.digits, symbols: !root.gen.symbols }); } }
+    }
+    Btn { x: root.width - self.width - 13.5px; y: sets.y; width: self.preferred-width; pad: 13px; primary: true; text: S.gen_use; clicked => { root.use(); } }
+}

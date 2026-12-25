@@ -1,0 +1,48 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme/theme.slint";
+import { Bar } from "bar.slint";
+import { IconBtn } from "button.slint";
+import { Panel } from "panel.slint";
+import { Title } from "text.slint";
+import { S } from "strings.slint";
+
+export component Frame inherits Rectangle {
+    in property <string> title;
+    in property <length> size: 620px;
+    property <bool> overflow: lines.preferred-height > root.height - 30px;
+    callback close;
+    background: #0808078c;
+    TouchArea { clicked => { root.close(); } }
+    keys := FocusScope { width: 0; height: 0; init => { self.focus(); } }
+    panel := Panel {
+        width: min(root.size, parent.width - 30px);
+        height: min(lines.preferred-height, parent.height - 30px);
+        border-radius: 20px;
+        border-color: Theme.line;
+        TouchArea { }
+        scroll := ScrollView {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            content-width: self.width;
+            content-height: lines.preferred-height;
+            vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            lines := VerticalLayout {
+                x: 0;
+                y: 0;
+                width: panel.width;
+                height: self.preferred-height;
+                padding: 21.25px;
+                Rectangle {
+                    height: 49.75px;
+                    Title { x: 0; y: 4.5px; width: parent.width - 40px; text: root.title; }
+                    IconBtn { x: parent.width - 34px; y: 0; icon: @image-url("../assets/icons/close.svg"); hint: S.common_close; clicked => { root.close(); } }
+                }
+                @children
+            }
+        }
+        if root.overflow: Bar { x: parent.width - 12px; y: 10px; height: parent.height - 20px; content: lines.preferred-height * (parent.height - 20px) / parent.height; pos: scroll.content-y * (parent.height - 20px) / parent.height; moved(p) => { scroll.content-y = p * parent.height / (parent.height - 20px); } }
+    }
+}

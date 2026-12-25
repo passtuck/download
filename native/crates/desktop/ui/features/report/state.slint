@@ -1,0 +1,11 @@
+export global Report {
+    in property <int> filter;
+    in property <[int]> counts;
+    in property <bool> ready;
+    in property <bool> scanning;
+    in property <float> progress;
+    in property <bool> incomplete;
+    in property <string> error;
+    callback pick(int);
+    callback rerun;
+}

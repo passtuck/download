@@ -1,0 +1,58 @@
+import { IconBtn } from "../../components/button.slint";
+import { Chip } from "../../components/filter-chip.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Report } from "state.slint";
+import { S } from "strings.slint";
+
+component Choice inherits Chip {
+    in property <int> index;
+    on: Report.filter == root.index;
+    amount: Report.counts[root.index];
+    clicked => { Report.pick(root.index); }
+}
+
+export component Filters inherits Rectangle {
+    property <length> gap: 4.5px;
+    property <length> step: 32.5px;
+    property <length> chips-end: !Report.ready ? 0px : again.visible ? again.y + 28px : f.y + 28px;
+    property <length> note-y: root.chips-end + (Report.ready ? 7.5px : 0px);
+    property <bool> noted: Report.error != "" || (Report.incomplete && !Report.scanning);
+    out property <length> wanted: root.noted ? root.note-y + note.preferred-height + 7.5px : Report.scanning ? root.chips-end + 11.5px : root.chips-end;
+    pure function next-x(prev-x: length, prev-w: length, w: length) -> length { prev-x + prev-w + root.gap + w <= root.width ? prev-x + prev-w + root.gap : 0px }
+    pure function next-y(prev-y: length, x: length) -> length { x == 0px ? prev-y + root.step : prev-y }
+    a := Choice { visible: Report.ready; index: 0; text: S.rep_f_all; x: 0px; y: 0px; }
+    b := Choice { visible: Report.ready; index: 1; text: S.rep_f_breached; x: root.next-x(a.x, a.width, self.width); y: root.next-y(a.y, self.x); }
+    c := Choice { visible: Report.ready; index: 2; text: S.rep_f_weak; x: root.next-x(b.x, b.width, self.width); y: root.next-y(b.y, self.x); }
+    d := Choice { visible: Report.ready; index: 3; text: S.rep_f_reused; x: root.next-x(c.x, c.width, self.width); y: root.next-y(c.y, self.x); }
+    e := Choice { visible: Report.ready; index: 4; text: S.rep_f_rotate; x: root.next-x(d.x, d.width, self.width); y: root.next-y(d.y, self.x); }
+    f := Choice { visible: Report.ready; index: 5; text: S.rep_f_old; x: root.next-x(e.x, e.width, self.width); y: root.next-y(e.y, self.x); }
+    again := IconBtn {
+        visible: Report.ready && !Report.scanning;
+        x: root.width - 28px;
+        y: f.x + f.width + root.gap + 28px <= root.width ? f.y : f.y + root.step;
+        size: 28px;
+        glyph: 15px;
+        icon: @image-url("../../assets/icons/refresh.svg");
+        hint: S.rep_rerun;
+        clicked => { Report.rerun(); }
+    }
+    if Report.scanning: Rectangle {
+        x: 0;
+        y: root.chips-end + 7.5px;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.raise-2;
+        Rectangle { x: 0; width: parent.width * Report.progress; border-radius: 2px; background: Theme.accent-soft; }
+    }
+    note := Text {
+        visible: root.noted;
+        x: 0;
+        y: root.note-y;
+        width: root.width;
+        text: Report.error != "" ? Report.error : S.rep_breachFailed;
+        color: Report.error != "" ? Theme.danger : Theme.text-2;
+        font-size: Report.error != "" ? 12.75px : 11.7px;
+        wrap: word-wrap;
+        line-height-factor: 1.198;
+    }
+}

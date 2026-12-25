@@ -1,0 +1,32 @@
+import { Btn } from "../../components/button.slint";
+import { T } from "../../components/text.slint";
+import { Theme } from "../../theme/theme.slint";
+import { Note, Toggle } from "../settings/parts.slint";
+import { Settings } from "../settings/state.slint";
+import { Updates } from "state.slint";
+import { S } from "strings.slint";
+
+export component UpdatesSection inherits VerticalLayout {
+    spacing: 11.25px;
+    alignment: start;
+    Note { text: Settings.desktop-version; }
+    if Updates.supported: Toggle { title: S.desk_auto; hint: S.desk_autoHint; checked: Updates.auto; clicked => { Updates.switch-auto(); } }
+    if Updates.text != "" && Updates.status != "error": T { text: Updates.text; color: Updates.status == "ready" ? Theme.text : Theme.text-2; font-weight: Updates.status == "ready" ? 600 : 400; }
+    if Updates.status == "error": Text { text: Updates.text; color: Theme.danger; font-size: 13.125px; wrap: word-wrap; line-height-factor: 1.198; }
+    if Updates.status == "downloading": Rectangle {
+        height: 4px;
+        border-radius: 2px;
+        clip: true;
+        background: Theme.line;
+        accessible-role: progress-indicator;
+        accessible-label: Updates.text;
+        accessible-value: Updates.percent;
+        Rectangle { x: 0; width: parent.width * max(2, Updates.percent) / 100; border-radius: 2px; background: Theme.accent; animate width { duration: 300ms; } }
+    }
+    if Updates.supported || Updates.status == "available": HorizontalLayout {
+        alignment: start;
+        if Updates.status == "ready": Btn { pad: 13px; primary: true; text: S.desk_restart; clicked => { Updates.install(); } }
+        if Updates.status == "available": Btn { pad: 13px; primary: true; text: S.desk_download; clicked => { Updates.download(); } }
+        if Updates.status != "ready" && Updates.status != "available": Btn { pad: 13px; text: S.desk_check; enabled: Updates.status != "checking" && Updates.status != "downloading"; clicked => { Updates.check(); } }
+    }
+}

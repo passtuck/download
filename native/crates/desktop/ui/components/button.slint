@@ -1,0 +1,95 @@
+import { Theme } from "../theme/theme.slint";
+import { Glyph } from "glyph.slint";
+import { T } from "text.slint";
+
+export component IconBtn inherits Rectangle {
+    in property <image> icon;
+    in property <string> hint;
+    in property <length> size: 34px;
+    in property <length> glyph: 18px;
+    in property <color> tint: Theme.text-3;
+    in property <bool> danger;
+    in property <bool> active;
+    in property <bool> faded;
+    in property <bool> plain;
+    out property <bool> has-hover: area.has-hover;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: root.hint;
+    accessible-action-default => { root.clicked(); }
+    width: root.size;
+    height: root.size;
+    border-radius: 10px;
+    background: root.active ? Theme.accent-soft : root.plain || !area.has-hover ? transparent : root.danger ? Theme.danger-soft : Theme.raise-2;
+    Glyph {
+        source: root.icon;
+        size: root.glyph;
+        opacity: root.faded && !area.has-hover ? 0.6 : 1;
+        colorize: root.active ? Theme.accent-text : root.danger ? Theme.danger : area.has-hover ? Theme.text : root.tint;
+    }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component Btn inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <bool> arrow;
+    in property <image> tail;
+    in property <bool> has-tail;
+    in property <length> glyph: 18px;
+    in property <length> font: 13.125px;
+    in property <length> pad: 16.75px;
+    in property <bool> primary;
+    in property <bool> solid-danger;
+    in property <bool> enabled: true;
+    in property <color> tint: Theme.text;
+    callback clicked;
+    property <color> ink: root.primary || root.solid-danger ? white : root.tint;
+    property <bool> lit: area.has-hover && root.enabled;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+    forward-focus: keys;
+    height: 38px;
+    border-radius: self.height / 2;
+    border-width: root.primary || root.solid-danger ? 0px : 1px;
+    border-color: root.lit ? Theme.line-strong : Theme.line;
+    opacity: root.enabled ? 1 : 0.5;
+    drop-shadow-blur: root.lit ? 10px : 0px;
+    drop-shadow-color: !root.lit ? transparent : Theme.dark ? #9985f259 : #5c3efc40;
+    background: root.solid-danger ? (root.lit ? Theme.danger.brighter(8%) : Theme.danger) : !root.primary ? Theme.raise-2 : area.pressed ? @radial-gradient(circle, #4a30e0 0%, #33238f 100%) : area.has-hover && root.enabled ? @radial-gradient(circle, #5c3efc 0%, #3f2baf 100%) : Theme.accent;
+    if keys.has-focus: Rectangle { x: -3px; y: -3px; width: root.width + 6px; height: root.height + 6px; border-radius: root.border-radius + 3px; border-width: 2px; border-color: Theme.accent-text; }
+    keys := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(e) => { if (e.text == Key.Return || e.text == " ") { root.clicked(); return accept; } reject }
+        area := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+        HorizontalLayout {
+            alignment: center;
+            padding-left: root.pad;
+            padding-right: root.pad;
+            spacing: 6.75px;
+            if root.has-icon: VerticalLayout { alignment: center; Glyph { source: root.icon; size: root.glyph; colorize: root.ink; } }
+            if root.text != "": VerticalLayout { alignment: center; T { text: root.text; color: root.ink; font-size: root.font; font-weight: root.primary || root.solid-danger ? 600 : 500; } }
+            if root.has-tail: VerticalLayout { alignment: center; Glyph { source: root.tail; size: 15px; colorize: root.ink; } }
+            if root.arrow: VerticalLayout { alignment: center; Glyph { source: @image-url("../assets/icons/arrowRight.svg"); size: 16px; colorize: root.ink; } }
+        }
+    }
+}
+
+export component Link inherits Rectangle {
+    in property <string> text;
+    in property <length> font: 12.75px;
+    in property <length> lh: 18.48px;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    height: root.lh;
+    width: label.preferred-width;
+    label := T { text: root.text; font-size: root.font; lh: root.lh; color: Theme.accent-text; overflow: clip; }
+    if area.has-hover: Rectangle { y: root.height - 1px; height: 1px; background: Theme.accent-text; }
+    area := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}

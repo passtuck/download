@@ -1,0 +1,42 @@
+import { Theme } from "../theme/theme.slint";
+import { IconBtn, Btn } from "button.slint";
+import { Glyph } from "glyph.slint";
+import { T } from "text.slint";
+
+export component HeadBtn inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> wide;
+    in property <bool> pill;
+    in property <bool> primary;
+    in property <color> tint: Theme.text-3;
+    in property <bool> danger;
+    in property <bool> worded;
+    in property <bool> full;
+    in property <bool> enabled: true;
+    callback clicked;
+    horizontal-stretch: root.wide ? 0 : 1;
+    min-width: !root.wide ? 0px : root.pill ? measure.preferred-width + (root.worded ? 28px : 49.75px) : 34px;
+    preferred-width: root.wide ? self.min-width : root.worded || root.full ? 24px : 0px;
+    measure := T { visible: false; text: root.label; font-weight: root.primary ? 600 : 500; overflow: clip; }
+    if root.wide && !root.pill: IconBtn { icon: root.icon; hint: root.label; tint: root.tint; danger: root.danger; clicked => { root.clicked(); } }
+    if root.wide && root.pill: Btn { width: 100%; height: 38px; text: root.label; has-icon: !root.worded; icon: root.icon; glyph: 15px; pad: 13px; primary: root.primary; enabled: root.enabled; tint: root.danger ? Theme.danger : Theme.text; clicked => { root.clicked(); } }
+    if !root.wide: Rectangle {
+        accessible-role: button;
+        accessible-label: root.label;
+        border-radius: 12px;
+        border-width: root.primary ? 0px : 1px;
+        border-color: area.has-hover ? Theme.line-strong : Theme.line;
+        background: !root.primary ? Theme.raise-2 : area.has-hover ? @radial-gradient(circle, #5c3efc 0%, #3f2baf 100%) : Theme.accent;
+        opacity: root.enabled ? 1 : 0.5;
+        if root.worded: T { width: 100%; horizontal-alignment: center; text: root.label; lh: root.height; }
+        if root.full: HorizontalLayout {
+            alignment: center;
+            spacing: 6.75px;
+            VerticalLayout { alignment: center; Glyph { size: 15px; source: root.icon; colorize: root.primary ? white : Theme.text; } }
+            VerticalLayout { alignment: center; T { text: root.label; color: root.primary ? white : Theme.text; font-weight: root.primary ? 600 : 500; overflow: clip; } }
+        }
+        if !root.worded && !root.full: Glyph { size: root.pill ? 15px : 18px; source: root.icon; colorize: root.primary ? white : root.danger ? Theme.danger : root.pill || area.has-hover ? (root.tint == Theme.warn ? root.tint : Theme.text) : root.tint; }
+        area := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+    }
+}

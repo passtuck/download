@@ -1,0 +1,23 @@
+import { Btn } from "../../components/button.slint";
+import { UpdatesSection } from "../updates/section.slint";
+import { Heading, Sub, Toggle } from "parts.slint";
+import { Settings } from "state.slint";
+import { S } from "strings.slint";
+
+export component Desktop inherits VerticalLayout {
+    spacing: 15px;
+    alignment: start;
+    Heading { text: S.desk_title; }
+    Sub { text: S.desk_startup; }
+    Toggle { title: S.desk_launch; hint: S.desk_launchHint; checked: Settings.launch; clicked => { Settings.switch("launch"); } }
+    Toggle { title: S.desk_startHidden; hint: S.desk_startHiddenHint; checked: Settings.start-hidden; enabled: Settings.launch; clicked => { Settings.switch("hidden"); } }
+    Toggle { title: S.desk_closeToTray; hint: S.desk_closeToTrayHint; checked: Settings.to-tray; clicked => { Settings.switch("tray"); } }
+    HorizontalLayout { alignment: start; Btn { pad: 13px; has-icon: true; glyph: 16px; icon: @image-url("../../assets/icons/logout.svg"); text: S.desk_quit; clicked => { Settings.quit(); } } }
+    Sub { text: S.offline_title; }
+    Toggle { title: S.offline_toggle; hint: S.offline_toggleHint; checked: Settings.offline; clicked => { Settings.switch("offline"); } }
+    Sub { text: S.desk_updates; }
+    HorizontalLayout {
+        UpdatesSection { min-width: 0px; preferred-width: 560px; max-width: 560px; }
+        Rectangle { min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; }
+    }
+}
