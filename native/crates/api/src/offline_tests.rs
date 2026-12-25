@@ -186,7 +186,7 @@ fn views_are_logged_sealed_and_bounded() {
     session.event("i1", "open", "url");
     session.event("unknown", "copy", "login");
     let sealed = store.read(Slot::Log, &session.user_id).unwrap();
-    assert!(!sealed.contains("i1") && !sealed.contains("password"));
+    assert!(!["itemId", "reveal", "password"].iter().any(|word| sealed.contains(word)));
     let events = session.viewed();
     assert_eq!(
         events.iter().map(|e| (e.kind.as_str(), e.action.as_deref())).collect::<Vec<_>>(),
