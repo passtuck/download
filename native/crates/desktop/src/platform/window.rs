@@ -26,6 +26,7 @@ thread_local! {
     static FULL_PLACE: Cell<Option<Placement>> = const { Cell::new(None) };
     static HIDDEN: Cell<Option<Instant>> = const { Cell::new(None) };
     static OPENED: Cell<Option<Instant>> = const { Cell::new(None) };
+    static FOCUSED: Cell<bool> = const { Cell::new(false) };
 }
 
 pub fn shape(app: &App) {
@@ -183,7 +184,8 @@ pub fn attach(
             match event {
                 WindowEvent::HoveredFile(_) => dragged(&app, Dragged::Over(true)),
                 WindowEvent::HoveredFileCancelled => dragged(&app, Dragged::Over(false)),
-                WindowEvent::Focused(false) if cfg!(not(feature = "bench")) => left(&app),
+                WindowEvent::Focused(true) => FOCUSED.set(true),
+                WindowEvent::Focused(false) if FOCUSED.take() && cfg!(not(feature = "bench")) => left(&app),
                 WindowEvent::DroppedFile(path) => dragged(&app, Dragged::Dropped(path.clone())),
                 _ => {}
             }
@@ -192,6 +194,9 @@ pub fn attach(
                 #[cfg(windows)]
                 app.window().with_winit_window(|w| super::frame::install(w, app.get_corner()));
                 if app.get_compact() {
+                    if cfg!(not(windows)) {
+                        place_small(&app);
+                    }
                     app.window().with_winit_window(|w| popup(w, true));
                 }
                 shape(&app);
