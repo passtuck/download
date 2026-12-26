@@ -3950,7 +3950,7 @@ dependencies = [
 
 [[package]]
 name = "passtuck-api"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -3965,7 +3965,7 @@ dependencies = [
 
 [[package]]
 name = "passtuck-core"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -3987,7 +3987,7 @@ dependencies = [
 
 [[package]]
 name = "passtuck-native"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "arboard",
  "chrono",
