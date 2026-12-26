@@ -19,7 +19,7 @@ argon2 = { version = "0.5", features = ["zeroize"] }
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 hkdf = "0.12"
-hmac = "0.12"
+hmac = "0.13"
 keyring = { version = "3", default-features = false, features = ["apple-native", "async-io", "async-secret-service", "crypto-rust", "windows-native"] }
 i-slint-renderer-software = { version = "=1.19.1", default-features = false }
 miniz_oxide = "0.8"
