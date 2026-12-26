@@ -16,7 +16,7 @@ passtuck-core = { path = "crates/core" }
 aes-gcm = "0.10"
 arboard = { version = "3", default-features = false }
 argon2 = { version = "0.5", features = ["zeroize"] }
-base64 = "0.22"
+base64 = "0.23"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 hkdf = "0.12"
 hmac = "0.12"
