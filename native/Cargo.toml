@@ -35,7 +35,7 @@ rfd = { version = "0.15", default-features = false, features = ["async-std", "xd
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 sha1 = "0.10"
-sha2 = "0.10"
+sha2 = "0.11"
 slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility", "system-tray", "unstable-winit-030"] }
 slint-build = "1.19"
 sys-locale = "0.3"
